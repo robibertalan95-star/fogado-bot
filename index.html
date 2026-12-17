@@ -26,7 +26,7 @@ svg{width:100%;height:140px;display:block}
 </style>
 </head>
 <body>
-<h1>⚽🏀 Fogadó bot</h1>
+<h1>⚽🏀 Fogadó bot <span style="font-size:12px;font-weight:400" class="mut">6. változat · 1X2, gólszám, hendikep</span></h1>
 <div class="sub" id="upd">Betöltés…</div>
 
 <div class="card"><div class="grid">
@@ -41,7 +41,7 @@ svg{width:100%;height:140px;display:block}
 <div class="grid" id="tips"></div></div>
 
 <div class="card"><h2>🎯 Értéklista – TippmixPro / Vegas.hu</h2>
-<div class="note" style="margin-bottom:6px">Ha a te irodád oddsa <b>legalább a „Min. odds”</b>, az értékes fogadás (min. 3% előny a Pinnacle-alapú valós eséllyel szemben). Tét: a kereted <b>max. 1%-a</b>, egyszerre max. 10% legyen nyitva. Vesztés után ne emelj tétet. Az oddsok gyorsan változnak: a frissítés után minél hamarabb nézd meg.</div>
+<div class="note" style="margin-bottom:6px">Ha a te irodád oddsa <b>legalább a „Min. odds”</b>, az értékes fogadás (min. 3% előny a Pinnacle-alapú valós eséllyel szemben). Tét: a kereted <b>max. 1%-a</b>, egyszerre max. 10% legyen nyitva. Vesztés után ne emelj tétet. Az oddsok gyorsan változnak: a frissítés után minél hamarabb nézd meg.<br>⚠️ <b>Gólszámnál és hendikepnél</b> csak akkor érvényes, ha a TippmixPro-n <b>pontosan ugyanaz a vonal</b> van (pl. 2.5 gól, -1.5 hendikep). A bot csak 1.50 és 2.50 közötti oddsot ajánl.</div>
 <div class="note" id="vupd"></div>
 <div class="scroll"><table id="val"></table></div></div>
 
@@ -68,7 +68,8 @@ function pc(x){return x==null?"–":(x>0?"+":"")+(x*100).toFixed(1)+"%"}
 function cls(x){return x>0?"ok":(x<0?"bad":"")}
 function esc(s){var d=document.createElement("div");d.textContent=String(s==null?"":s);return d.innerHTML}
 function lt(iso){var t=new Date(iso);if(isNaN(t))return iso.slice(5,16).replace("T"," ");return t.toLocaleString("hu-HU",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}
-function pick(b){return b.pick==="Draw"?"Döntetlen":b.pick}
+function pick(b){return b.tip||(b.pick==="Draw"?"Döntetlen":b.pick)}
+function tip(v){return v.tip||(v.pick==="Draw"?"X – Döntetlen":(v.pick===v.home?"1 – "+v.pick:(v.pick===v.away?"2 – "+v.pick:v.pick)))}
 function line(svg,vals,base){
   if(!vals||vals.length<2){svg.innerHTML='<text x="150" y="75" text-anchor="middle" fill="currentColor" font-size="12" opacity=".5">Még kevés adat</text>';return}
   var mn=Math.min.apply(null,vals.concat([base])),mx=Math.max.apply(null,vals.concat([base]));
@@ -99,17 +100,15 @@ fetch("data.json?"+Date.now()).then(function(r){return r.json()}).then(function(
   $("tips").innerHTML=[["Küldött tipp",tp.sent],["Lezárt (nyert)",tp.settled+" ("+tp.wins+")"],
     ["ROI",pc(tp.roi)],["Átlagos CLV",pc(tp.clv)+' <span class="mut">('+tp.measured+')</span>'],
     ["Átállás valódi pénzre",tp.go_live?'<span class="ok">IGEN ✅</span>':'<span class="warn">MÉG NEM</span>'],
-    ["Feltétel",'<span class="mut">50 mért tipp, +1% CLV</span>']].map(function(x){
+    ["Feltétel",'<span class="mut">50 mért tipp, +1% CLV</span>']].concat(Object.keys(tp.by_market||{}).map(function(k){var m=tp.by_market[k];return ["CLV – "+esc(k),pc(m.clv)+' <span class="mut">('+m.n+')</span>']})).map(function(x){
     return '<div><div class="k">'+x[0]+'</div><div class="v" style="font-size:17px">'+x[1]+'</div></div>'}).join("");
   var vl=d.value_list||[];
   $("vupd").textContent=d.value_updated?"Értéklista frissítve: "+d.value_updated:"";
   table($("val"),["Kezdés","Piac","Meccs","Tipp","Valós odds","Min. odds"],vl.map(function(v){
-    var t=v.pick==="Draw"?"Döntetlen":(v.pick===v.home?"1 – "+v.pick:(v.pick===v.away?"2 – "+v.pick:v.pick));
-    if(v.pick==="Draw")t="X – Döntetlen";
+    var t=tip(v);
     return [esc(lt(v.commence)),esc(v.market),esc(v.home+" – "+v.away),esc(t),
       '<span class="mut">'+esc(v.fair)+'</span>','<b>'+esc(v.min_odds)+'</b>']}));
 
-  function tip(v){return v.pick==="Draw"?"X – Döntetlen":(v.pick===v.home?"1 – "+v.pick:(v.pick===v.away?"2 – "+v.pick:v.pick))}
   table($("clo"),["Kezdés","Meccs","Tipp","Záró odds","Óra"],(d.closing_list||[]).map(function(v){
     return [esc(lt(v.commence)),esc(v.home+" – "+v.away),esc(tip(v)),'<b>'+esc(v.close_fair)+'</b>',
       '<span class="mut">'+esc(v.hours_before)+'</span>']}));

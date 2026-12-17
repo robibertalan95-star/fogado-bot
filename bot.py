@@ -1,28 +1,40 @@
 """
-Fogadó bot 5. változat - több sport, GitHub Actions-on fut, virtuális pénzzel.
+Fogadó bot 6. változat - több sport ÉS több piac (1X2, gólszám, hendikep),
+GitHub Actions-on fut, virtuális pénzzel.
 
 Módszer: a Pinnacle (a legpontosabb fogadóiroda) oddsaiból kiszámolja a valós
 esélyt, és akkor fogad, ha egy másik iroda ennél jobb oddsot ad.
 
-Minden piacnak (liga / sport) saját állapota van:
+PIACOK (a The Odds API-ból; a MARKETS_SOCCER sorban lehet ki/be kapcsolni):
+  1X2       - ki nyer (h2h)
+  GÓLSZÁM   - több / kevesebb mint X gól (totals), csak fél vonalak (pl. 2.5)
+  HENDIKEP  - ázsiai hendikep (spreads), csak fél vonalak és a 0-s vonal
+              (0 = "döntetlennél a tét visszajár"). Negyedes vonal (pl. -0.25)
+              soha, mert a TippmixPro-n nincs ilyen.
+
+Minden liga + piac párosnak saját állapota van:
   AKTÍV    - bizonyított előny, valódi (virtuális pénzes) fogadást köt
   PRÓBA    - még nincs bizonyíték: csak papíron fogad, és méri az előnyt
-  KIZÁRVA  - a múltbeli adatokon nem volt előny, nem figyeli
+  KIZÁRVA  - a múltbeli adatokon nem volt előny, nem figyeli (kreditet spórol)
 
-Focinál a múltbeli adatokon (football-data.co.uk) azonnal ellenőriz.
+Focinál a múltbeli adatokon (football-data.co.uk) azonnal ellenőriz,
+mindhárom piacra (1X2, 2.5 gól, ázsiai hendikep).
 Más sportoknál a próbafogadások záróodds-előnye (CLV) dönt.
 
-Kis rizikó: max. 3.0-s odds, fogadásonként max. 1% tét, egyszerre max. 10%
-nyitott tét. Vesztés után nincs tétemelés.
+KREDITSPÓROLÁS: a meccslistát (ingyenes) nézi meg előbb, és csak annál a ligánál
+kér oddsot, ahol 48 órán belül van meccs. Egy ligát 6 órán belül nem kér le újra,
+kivéve, ha hamarosan meccs kezdődik. A más sportok csak a foci után jönnek.
 
-ÉRTÉKLISTA (TippmixPro / Vegas.hu): ezek az irodák nincsenek benne az
-odds-szolgáltatóban, ezért a bot minden közelgő eseményre kiszámolja a
-minimum oddsot (Pinnacle-alapú valós odds + 3% előny). Ha a te irodád ennyit
-vagy többet ad, az értékes fogadás.
+BIZTONSÁG (szándékosan szigorúbb, mint az 5. változat):
+  - odds csak 1.50 és 2.50 között (alacsony odds: kicsi az előny, magas: nagy a szórás)
+  - min. 3% előny, de 12% fölött gyanús (elavult odds), kihagyja
+  - fogadásonként max. a keret 1%-a, egyszerre max. 10% nyitott
+  - meccsenként csak EGY fogadás (nem halmoz kockázatot egy meccsre)
+  - vesztés után nincs tétemelés
+  - a hendikep/gólszám tipp csak PONTOSAN ugyanarra a vonalra érvényes
 
-TELEGRAM: ha be van állítva a TELEGRAM_TOKEN, futásonként legfeljebb 5 tippet
-küld, este napi összefoglalót, és szól, ha a számok alapján át lehet állni
-valódi pénzre. A tippek eredményét és CLV-jét magától követi.
+TELEGRAM: futásonként legfeljebb 5 tipp, este napi összefoglaló. A tippek
+eredményét és CLV-jét magától követi.
 
 Csak a Python alapkönyvtárát használja. Kimenet: data.json.
 """
@@ -38,11 +50,12 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 # ---------------- BEÁLLÍTÁSOK ----------------
-MODEL_VERSION = 8
+MODEL_VERSION = 9
 START_BANK = 1000.0
-MAX_ODDS = 3.0            # ennél nagyobb oddsra nem fogad
+MIN_ODDS = 1.50           # ennél kisebb oddsra nem fogad
+MAX_ODDS = 2.50           # ennél nagyobb oddsra nem fogad (a szabály 3.0, ez szigorúbb)
 MIN_EDGE = 0.03           # min. 3% előny a Pinnacle-ből számolt valós eséllyel szemben
-MAX_EDGE = 0.15           # ennél nagyobb "előny" gyanús (elavult odds), kihagyja
+MAX_EDGE = 0.12           # ennél nagyobb "előny" gyanús (elavult odds), kihagyja
 KELLY_FRACTION = 0.25
 MAX_STAKE_PCT = 0.01      # egy fogadás max. a keret 1%-a
 MAX_EXPOSURE = 0.10       # egyszerre max. a keret 10%-a lehet nyitott fogadásban
@@ -51,14 +64,23 @@ HIST_MIN_BETS = 40        # foci: ennyi múltbeli fogadás kell a döntéshez
 LIVE_MIN_BETS = 30        # élő: ennyi mért (próba)fogadás kell a döntéshez
 LOOKAHEAD_HOURS = 48      # ennyi órán belül kezdődő eseményekre fogad
 VALUE_HOURS = 36          # értéklista: ennyi órán belül kezdődő események
-VALUE_MAX_ROWS = 80       # értéklista: legfeljebb ennyi sor
+VALUE_MAX_ROWS = 120      # értéklista: legfeljebb ennyi sor
 STALE_MINUTES = 90        # ennél régebbi oddsokat nem vesz figyelembe
 RUNS_PER_DAY = 3          # a run.yml szerint
-DEFAULT_BUDGET = 6        # lekérés futásonként, ha még nem tudjuk a keretet
+DEFAULT_BUDGET = 6        # kredit futásonként, ha még nem tudjuk a keretet
 DATA_PATH = "data.json"
 EXCLUDED_BOOKS = ("betfair_ex", "matchbook", "smarkets", "pinnacle")
 HIST_SEASONS = ["2425", "2526"]   # foci: ezeken ellenőriz
 CUR_SEASONS = ["2526", "2627"]    # foci: ezekből zár le (eredmények)
+
+# Melyik piacokat kérje le sportonként. Minden piac 1 kreditbe kerül lekérésenként!
+# Ha kevés a kredit, a "h2h"-t ki lehet venni a focinál (a TippmixPro ott ritkán ad elég oddsot).
+MARKETS_SOCCER = ["h2h", "totals"]
+MARKETS_OTHER = ["h2h"]
+MARKETS_TENNIS = ["h2h"]
+REFETCH_HOURS = 6         # egy ligát ennyi órán belül nem kér le újra (kivéve, ha hamarosan meccs van)
+SOON_HOURS = 8            # ennyi órán belül kezdődő meccsnél mindig frissít (záró odds méréshez)
+MK_NAMES = {"h2h": "1X2", "totals": "Gólszám", "spreads": "Hendikep"}
 
 SOCCER = {  # The Odds API kulcs -> (football-data kód, név)
     "soccer_epl": ("E0", "Premier League"),
@@ -192,6 +214,115 @@ def map_team(name, names):
     return table[close[0]] if close else None
 
 
+# ---------- piacok, vonalak, kimenetek ----------
+def is_soccer(sport):
+    return sport.startswith("soccer_")
+
+
+def markets_for(sport):
+    if is_soccer(sport):
+        return MARKETS_SOCCER
+    if sport.startswith("tennis_"):
+        return MARKETS_TENNIS
+    return MARKETS_OTHER
+
+
+def mk_name(sport, mk):
+    if mk == "totals" and not (is_soccer(sport) or sport.startswith("icehockey")):
+        return "Pontszám"
+    return MK_NAMES.get(mk, mk)
+
+
+def half(x):
+    """Igaz, ha x fél vonal (pl. 2.5, -1.5)."""
+    return x is not None and abs(x * 2 - round(x * 2)) < 1e-9 and round(x * 2) % 2 != 0
+
+
+def line_ok(mk, point):
+    """Csak olyan vonal, ami a TippmixPro-n is létezik: fél vonal, hendikepnél még a 0."""
+    if mk == "h2h":
+        return True
+    if point is None:
+        return False
+    if mk == "totals":
+        return half(point) and point > 0
+    if mk == "spreads":
+        return half(point) or abs(point) < 1e-9
+    return False
+
+
+def okey(mk, name, point):
+    if mk == "h2h":
+        return f"h2h|{name}|"
+    return f"{mk}|{name}|{float(point):g}"
+
+
+def outcome_result(mk, side, point, home, away, hs, as_):
+    """'win', 'loss', 'push' (tét visszajár) vagy 'void' (nem értékelhető)."""
+    if mk == "h2h":
+        if side == "Draw":
+            return "win" if hs == as_ else "loss"
+        if side == home:
+            return "win" if hs > as_ else "loss"
+        if side == away:
+            return "win" if as_ > hs else "loss"
+        return "void"
+    if point is None:
+        return "void"
+    if mk == "totals":
+        tot = hs + as_
+        if abs(tot - point) < 1e-9:
+            return "push"
+        if side == "Over":
+            return "win" if tot > point else "loss"
+        if side == "Under":
+            return "win" if tot < point else "loss"
+        return "void"
+    if mk == "spreads":
+        if side == home:
+            diff = hs - as_
+        elif side == away:
+            diff = as_ - hs
+        else:
+            return "void"
+        v = diff + point
+        if abs(v) < 1e-9:
+            return "push"
+        return "win" if v > 0 else "loss"
+    return "void"
+
+
+def tip_label(sport, mk, side, point, home, away):
+    """Egyszerű magyar leírás a tippről."""
+    if mk == "h2h":
+        if side == "Draw":
+            return "X – Döntetlen"
+        if side == home:
+            return f"1 – {side}"
+        if side == away:
+            return f"2 – {side}"
+        return side
+    unit = "gól" if (is_soccer(sport) or sport.startswith("icehockey")) else "pont"
+    if mk == "totals":
+        word = "Több" if side == "Over" else "Kevesebb"
+        return f"{word} mint {point:g} {unit} (összesen)"
+    if mk == "spreads":
+        if not is_soccer(sport):
+            return f"{side} {point:+g} hendikeppel"
+        if abs(point) < 1e-9:
+            return f"{side} – döntetlennél a tét visszajár (hendikep 0)"
+        if abs(point + 0.5) < 1e-9:
+            return f"{side} nyer (hendikep -0.5)"
+        if abs(point - 0.5) < 1e-9:
+            return f"{side} nyer vagy döntetlen (hendikep +0.5)"
+        if point < 0:
+            n = int(-point + 0.5)
+            return f"{side} legalább {n} góllal nyer (hendikep {point:+g})"
+        n = int(point - 0.5)
+        return f"{side} nyer, döntetlen, vagy max. {n} góllal kap ki (hendikep {point:+g})"
+    return side
+
+
 # ---------- football-data (foci múlt + eredmények) ----------
 def fd_download(code, season):
     try:
@@ -203,34 +334,60 @@ def fd_download(code, season):
         return []
 
 
-def triplet(row, cols):
+def prices(row, cols):
     o = [to_float(row.get(c)) for c in cols]
     return o if all(v and v > 1 for v in o) else None
 
 
+def hist_rows(r, hg, ag):
+    """Egy múltbeli meccsből piaconként egy-egy értékelhető sor."""
+    out = {}
+    home, away = r["HomeTeam"], r["AwayTeam"]
+    pin = prices(r, ("PSH", "PSD", "PSA"))
+    mx = prices(r, ("MaxH", "MaxD", "MaxA")) or prices(r, ("BbMxH", "BbMxD", "BbMxA"))
+    close = prices(r, ("PSCH", "PSCD", "PSCA"))
+    if pin and mx and close:
+        sides = [(home, None), ("Draw", None), (away, None)]
+        out["h2h"] = {"pin": pin, "mx": mx, "close": close,
+                      "res": [outcome_result("h2h", s, p, home, away, hg, ag) for s, p in sides]}
+    pin = prices(r, ("P>2.5", "P<2.5"))
+    mx = prices(r, ("Max>2.5", "Max<2.5")) or prices(r, ("BbMx>2.5", "BbMx<2.5"))
+    close = prices(r, ("PC>2.5", "PC<2.5"))
+    if pin and mx and close:
+        sides = [("Over", 2.5), ("Under", 2.5)]
+        out["totals"] = {"pin": pin, "mx": mx, "close": close,
+                         "res": [outcome_result("totals", s, p, home, away, hg, ag) for s, p in sides]}
+    ah, ahc = to_float(r.get("AHh")), to_float(r.get("AHCh"))
+    pin = prices(r, ("PAHH", "PAHA"))
+    mx = prices(r, ("MaxAHH", "MaxAHA")) or prices(r, ("BbMxAHH", "BbMxAHA"))
+    close = prices(r, ("PCAHH", "PCAHA"))
+    if pin and mx and close and line_ok("spreads", ah) and ahc is not None and abs(ah - ahc) < 1e-9:
+        sides = [(home, ah), (away, -ah)]
+        out["spreads"] = {"pin": pin, "mx": mx, "close": close,
+                          "res": [outcome_result("spreads", s, p, home, away, hg, ag) for s, p in sides]}
+    return out
+
+
 def load_soccer():
-    """Visszaadja ligánként a múltbeli meccseket és a friss eredményeket."""
+    """Ligánként és piaconként a múltbeli meccsek + a friss eredmények."""
     hist, results = {}, {}
     for key, (code, _) in SOCCER.items():
-        hist[key], results[key] = [], []
+        hist[key], results[key] = {"h2h": [], "totals": [], "spreads": []}, []
         for season in sorted(set(HIST_SEASONS + CUR_SEASONS)):
             for r in fd_download(code, season):
                 d = parse_date(r.get("Date", ""))
                 hg, ag = to_float(r.get("FTHG")), to_float(r.get("FTAG"))
                 if d is None or hg is None or ag is None or not r.get("HomeTeam"):
                     continue
-                m = {"date": d, "home": r["HomeTeam"], "away": r["AwayTeam"],
-                     "hg": int(hg), "ag": int(ag)}
+                hg, ag = int(hg), int(ag)
                 if season in HIST_SEASONS:
-                    pin = triplet(r, ("PSH", "PSD", "PSA"))
-                    mx = triplet(r, ("MaxH", "MaxD", "MaxA")) or triplet(r, ("BbMxH", "BbMxD", "BbMxA"))
-                    close = triplet(r, ("PSCH", "PSCD", "PSCA"))
-                    if pin and mx and close:
-                        hist[key].append(dict(m, pin=pin, mx=mx, close=close))
+                    for mk, row in hist_rows(r, hg, ag).items():
+                        hist[key][mk].append(row)
                 if season in CUR_SEASONS:
-                    results[key].append(m)
-        print(f"{SOCCER[key][1]}: {len(hist[key])} múltbeli meccs oddsokkal, "
-              f"{len(results[key])} eredmény")
+                    results[key].append({"date": d, "home": r["HomeTeam"], "away": r["AwayTeam"],
+                                         "hg": hg, "ag": ag})
+        print(f"{SOCCER[key][1]}: múlt " + ", ".join(f"{MK_NAMES[k]} {len(v)}" for k, v in hist[key].items())
+              + f"; {len(results[key])} eredmény")
     return hist, results
 
 
@@ -242,9 +399,9 @@ def hist_eval(rows):
         p = fair_probs(m["pin"])
         pc = fair_probs(m["close"])
         best = None
-        for i in range(3):
+        for i in range(len(p)):
             price = m["mx"][i]
-            if price > MAX_ODDS:
+            if not (MIN_ODDS <= price <= MAX_ODDS):
                 continue
             edge = price * p[i] - 1
             if MIN_EDGE <= edge <= MAX_EDGE and (best is None or edge > best[1]):
@@ -252,11 +409,13 @@ def hist_eval(rows):
         if not best:
             continue
         i = best[0]
-        res = 0 if m["hg"] > m["ag"] else (1 if m["hg"] == m["ag"] else 2)
-        won = res == i
+        res = m["res"][i]
         n += 1
-        wins += won
-        flat += (m["mx"][i] - 1) if won else -1
+        if res == "win":
+            wins += 1
+            flat += m["mx"][i] - 1
+        elif res == "loss":
+            flat -= 1
         clv += m["mx"][i] * pc[i] - 1
     return {"bets": n, "roi": round(flat / n, 4) if n else None,
             "clv": round(clv / n, 4) if n else None, "wins": wins}
@@ -294,32 +453,68 @@ def run_budget(state, now):
         return DEFAULT_BUDGET
     days_in_month = calendar.monthrange(now.year, now.month)[1]
     runs_left = max(1, (days_in_month - now.day + 1) * RUNS_PER_DAY)
-    return max(0, min(25, rem // runs_left)) if rem > 5 else 0
+    return max(0, min(30, rem // runs_left)) if rem > 5 else 0
 
 
 def event_offer(ev, now):
-    """A Pinnacle-ből számolt valós esély és a legjobb elérhető ár kimenetelenként."""
-    pin, best = None, {}
+    """Kimenetenként (piac + oldal + vonal) a Pinnacle-ből számolt valós esély
+    és a legjobb elérhető ár egy másik irodánál."""
+    pin_mk, best = {}, {}
+    home, away = ev.get("home_team", ""), ev.get("away_team", "")
     for bk in ev.get("bookmakers", []):
         last = parse_iso(bk.get("last_update", "")) or now
         if (now - last).total_seconds() > STALE_MINUTES * 60:
             continue
+        is_pin = bk.get("key") == "pinnacle"
+        if not is_pin and any(x in bk.get("key", "") for x in EXCLUDED_BOOKS):
+            continue
         for mk in bk.get("markets", []):
-            if mk.get("key") != "h2h":
+            mkey = mk.get("key")
+            if mkey not in MK_NAMES:
                 continue
-            outs = {o.get("name"): o.get("price") for o in mk.get("outcomes", [])
-                    if isinstance(o.get("price"), (int, float)) and o.get("price") > 1}
-            if bk.get("key") == "pinnacle":
-                pin = outs
-            elif not any(x in bk.get("key", "") for x in EXCLUDED_BOOKS):
-                for nm, pr in outs.items():
-                    if pr > best.get(nm, (0, ""))[0]:
-                        best[nm] = (pr, bk.get("title", bk.get("key", "")))
-    if not pin or len(pin) < 2:
+            outs = []
+            for o in mk.get("outcomes", []):
+                pr, nm = o.get("price"), o.get("name")
+                pt = to_float(o.get("point")) if mkey != "h2h" else None
+                if not isinstance(pr, (int, float)) or pr <= 1 or not nm or not line_ok(mkey, pt):
+                    continue
+                outs.append((nm, pt, pr))
+            if is_pin:
+                pin_mk[mkey] = outs
+            else:
+                for nm, pt, pr in outs:
+                    k = okey(mkey, nm, pt)
+                    if pr > best.get(k, (0, ""))[0]:
+                        best[k] = (pr, bk.get("title", bk.get("key", "")))
+    fp, info = {}, {}
+    # 1X2: mindhárom kimenet együtt
+    outs = pin_mk.get("h2h", [])
+    if len(outs) >= 2:
+        for (nm, pt, _), p in zip(outs, fair_probs([o[2] for o in outs])):
+            k = okey("h2h", nm, None)
+            fp[k], info[k] = p, ("h2h", nm, None)
+    # gólszám: Over/Under párok ugyanazon a vonalon
+    tot = {}
+    for nm, pt, pr in pin_mk.get("totals", []):
+        tot.setdefault(pt, {})[nm] = pr
+    for pt, d in tot.items():
+        if "Over" in d and "Under" in d:
+            po, pu = fair_probs([d["Over"], d["Under"]])
+            for nm, p in (("Over", po), ("Under", pu)):
+                k = okey("totals", nm, pt)
+                fp[k], info[k] = p, ("totals", nm, pt)
+    # hendikep: hazai X és vendég -X párok
+    sp = {(nm, pt): pr for nm, pt, pr in pin_mk.get("spreads", [])}
+    for (nm, pt), pr in sp.items():
+        if nm != home or (away, -pt) not in sp:
+            continue
+        ph, pa = fair_probs([pr, sp[(away, -pt)]])
+        for side, p, point in ((home, ph, pt), (away, pa, -pt)):
+            k = okey("spreads", side, point)
+            fp[k], info[k] = p, ("spreads", side, point)
+    if not fp:
         return None
-    names = list(pin)
-    fp = dict(zip(names, fair_probs([pin[n] for n in names])))
-    return fp, best
+    return fp, info, best
 
 
 # ---------- állapot ----------
@@ -329,11 +524,34 @@ def fresh_state():
             "rr": 0, "notes": []}
 
 
+def migrate_v8(s):
+    """Az 5. változat (model 8) adatai megmaradnak: minden régi piac az 1X2 lesz."""
+    s["markets"] = {f"{k}|h2h": dict(v, name=f"{v.get('name', k)} – 1X2")
+                    for k, v in s.get("markets", {}).items()}
+    for b in s.get("open_bets", []) + s.get("settled", []):
+        b.setdefault("mk", "h2h")
+        b.setdefault("point", None)
+        b["mkey"] = f"{b['sport']}|h2h"
+        b.setdefault("tip", tip_label(b["sport"], "h2h", b["pick"], None, b["home"], b["away"]))
+    for h in s.get("close_hist", {}).values():
+        h.setdefault("mk", "h2h")
+        h.setdefault("point", None)
+        h.setdefault("tip", tip_label(h["sport"], "h2h", h["pick"], None, h["home"], h["away"]))
+    s["close_hist"] = {f"{k.split('|', 1)[0]}|{okey('h2h', v['pick'], None)}": v
+                       for k, v in s.get("close_hist", {}).items()}
+    s["value_list"] = []
+    s["model"] = MODEL_VERSION
+    print("Az 5. változat adatai átvéve (fogadások, tippek, bankroll megmaradt).")
+    return s
+
+
 def load_state():
     if os.path.exists(DATA_PATH):
         try:
             with open(DATA_PATH, encoding="utf-8") as f:
                 s = json.load(f)
+            if s.get("model") == 8:
+                s = migrate_v8(s)
             if s.get("model") != MODEL_VERSION:
                 print("Új modellváltozat: az állapot újraindul.")
                 return fresh_state()
@@ -383,7 +601,7 @@ def record_clv(state, bet, p_close):
     old = bet["odds"] * bet["p_close"] - 1 if not first else 0.0
     bet["p_close"] = round(p_close, 4)
     new = bet["odds"] * bet["p_close"] - 1
-    m = state["markets"].get(bet["sport"])
+    m = state["markets"].get(bet["mkey"])
     if not m:
         return
     m["live_clv"] += new - old
@@ -395,8 +613,9 @@ def record_clv(state, bet, p_close):
             m["real_n"] += 1
 
 
-def process_events(state, sport, events, now, cands):
+def process_events(state, sport, events, now, cands, mks):
     by_id = {b["event"]: b for b in state["open_bets"] if b["sport"] == sport}
+    hist = state.setdefault("close_hist", {})
     for ev in events:
         kick = parse_iso(ev.get("commence_time", ""))
         if not kick:
@@ -406,50 +625,54 @@ def process_events(state, sport, events, now, cands):
         if not offer:
             continue
         state["_pin"] = state.get("_pin", 0) + 1
-        fp, best = offer
-        # értéklista: minimum odds a TippmixPro / Vegas.hu összevetéshez
-        hist = state.setdefault("close_hist", {})
+        fp, info, best = offer
+        fp = {k: p for k, p in fp.items() if info[k][0] in mks}
+        home, away = ev.get("home_team", ""), ev.get("away_team", "")
+        eid = ev.get("id")
+        hours = round((kick - now).total_seconds() / 3600, 1)
         if kick > now:
             # a már listázott tippek záró valós oddsa: a kezdés előtti utolsó Pinnacle-ár
-            for nm, p in fp.items():
-                h = hist.get(f"{ev.get('id')}|{nm}")
-                if h:
-                    h["close_fair"] = round(1 / p, 2)
-                    h["hours_before"] = round((kick - now).total_seconds() / 3600, 1)
+            for k, p in fp.items():
+                hh = hist.get(f"{eid}|{k}")
+                if hh:
+                    hh["close_fair"] = round(1 / p, 2)
+                    hh["hours_before"] = hours
+        # értéklista: minimum odds a TippmixPro / Vegas.hu összevetéshez
         if now < kick < now + timedelta(hours=VALUE_HOURS):
-            mname = state["markets"].get(sport, {}).get("name", sport)
-            for nm, p in fp.items():
+            for k, p in fp.items():
                 need = (1 + MIN_EDGE) / p
-                if need <= MAX_ODDS:
-                    hk = f"{ev.get('id')}|{nm}"
-                    if hk not in hist:
-                        hist[hk] = {"sport": sport, "market": mname,
-                                    "commence": kick.strftime("%Y-%m-%dT%H:%MZ"),
-                                    "home": ev.get("home_team", ""), "away": ev.get("away_team", ""),
-                                    "pick": nm, "first_fair": round(1 / p, 2),
-                                    "min_odds": round(need, 2), "close_fair": round(1 / p, 2),
-                                    "hours_before": round((kick - now).total_seconds() / 3600, 1)}
-                    state["_value"].append({
-                        "sport": sport, "market": mname,
-                        "commence": kick.strftime("%Y-%m-%dT%H:%MZ"),
-                        "home": ev.get("home_team", ""), "away": ev.get("away_team", ""),
-                        "pick": nm, "fair": round(1 / p, 2), "min_odds": round(need, 2)})
-        # záróodds-előny frissítése a már megkötött fogadásokra
-        bet = by_id.get(ev.get("id"))
-        if bet and kick > now and bet["pick"] in fp:
-            record_clv(state, bet, fp[bet["pick"]])
+                if not (MIN_ODDS <= need <= MAX_ODDS):
+                    continue
+                mk, side, point = info[k]
+                mname = state["markets"].get(f"{sport}|{mk}", {}).get("name", sport)
+                row = {"sport": sport, "market": mname, "mk": mk,
+                       "commence": kick.strftime("%Y-%m-%dT%H:%MZ"), "home": home, "away": away,
+                       "pick": side, "point": point,
+                       "tip": tip_label(sport, mk, side, point, home, away)}
+                hk = f"{eid}|{k}"
+                if hk not in hist:
+                    hist[hk] = dict(row, first_fair=round(1 / p, 2), min_odds=round(need, 2),
+                                    close_fair=round(1 / p, 2), hours_before=hours)
+                state["_value"].append(dict(row, fair=round(1 / p, 2), min_odds=round(need, 2)))
+        # záróodds-előny frissítése a már megkötött fogadásra
+        bet = by_id.get(eid)
+        if bet and kick > now:
+            k = okey(bet.get("mk", "h2h"), bet["pick"], bet.get("point"))
+            if k in fp:
+                record_clv(state, bet, fp[k])
+        # meccsenként csak egy fogadás
         if bet or not (now < kick < now + timedelta(hours=LOOKAHEAD_HOURS)):
             continue
         pick = None
-        for nm, p in fp.items():
-            if nm not in best:
+        for k, p in fp.items():
+            if k not in best:
                 continue
-            price, book = best[nm]
-            if price > MAX_ODDS:
+            price, book = best[k]
+            if not (MIN_ODDS <= price <= MAX_ODDS):
                 continue
             edge = price * p - 1
             if MIN_EDGE <= edge <= MAX_EDGE and (pick is None or edge > pick[0]):
-                pick = (edge, nm, price, book, p)
+                pick = (edge, info[k], price, book, p)
         if pick:
             cands.append((pick, sport, ev, kick))
 
@@ -458,8 +681,11 @@ def place(state, cands):
     equity = state["cash"] + sum(b["stake"] for b in state["open_bets"] if not b["paper"])
     exposure = sum(b["stake"] for b in state["open_bets"] if not b["paper"])
     placed = paper = skipped = 0
-    for (edge, nm, price, book, p), sport, ev, kick in sorted(cands, key=lambda c: -c[0][0]):
-        m = state["markets"][sport]
+    for (edge, (mk, side, point), price, book, p), sport, ev, kick in sorted(cands, key=lambda c: -c[0][0]):
+        mkey = f"{sport}|{mk}"
+        m = state["markets"].get(mkey)
+        if not m or m["status"] == "KIZÁRVA":
+            continue
         is_paper = m["status"] != "AKTÍV"
         stake = round(stake_for(equity, p, price), 2)
         if stake < 0.5:
@@ -467,10 +693,12 @@ def place(state, cands):
         if not is_paper and exposure + stake > MAX_EXPOSURE * equity:
             skipped += 1
             continue
-        bet = {"event": ev["id"], "sport": sport, "market": m["name"],
+        home, away = ev.get("home_team", ""), ev.get("away_team", "")
+        bet = {"event": ev["id"], "sport": sport, "mk": mk, "mkey": mkey, "market": m["name"],
                "commence": kick.strftime("%Y-%m-%dT%H:%MZ"), "date": kick.strftime("%Y-%m-%d"),
-               "home": ev.get("home_team", ""), "away": ev.get("away_team", ""),
-               "pick": nm, "odds": round(price, 2), "book": book, "p_open": round(p, 4),
+               "home": home, "away": away, "pick": side, "point": point,
+               "tip": tip_label(sport, mk, side, point, home, away),
+               "odds": round(price, 2), "book": book, "p_open": round(p, 4),
                "p_close": None, "edge": round(edge, 3), "stake": stake, "paper": is_paper,
                "tip_odds": round((1 + MIN_EDGE) / p, 2), "tip_sent": False}
         if is_paper:
@@ -486,18 +714,25 @@ def place(state, cands):
     print(f"Új fogadás: {placed} valódi (virtuális pénz), {paper} próba")
 
 
-def finish(state, bet, won, score):
-    if won is None:
-        result, profit = "érvénytelen", 0.0
+def finish(state, bet, res, score):
+    """res: 'win', 'loss', 'push' (tét visszajár) vagy 'void' (érvénytelen)."""
+    if res in ("push", "void"):
+        result, profit = ("visszajár" if res == "push" else "érvénytelen"), 0.0
         if not bet["paper"]:
             state["cash"] += bet["stake"]
     else:
+        won = res == "win"
         result = "nyert" if won else "vesztett"
         profit = bet["stake"] * (bet["odds"] - 1) if won else -bet["stake"]
         if not bet["paper"] and won:
             state["cash"] += bet["stake"] * bet["odds"]
     bet.update({"result": result, "profit": round(profit, 2), "score": score})
     state["settled"].append(bet)
+
+
+def settle_bet(state, b, hs, as_):
+    res = outcome_result(b.get("mk", "h2h"), b["pick"], b.get("point"), b["home"], b["away"], hs, as_)
+    finish(state, b, res, f"{int(hs)}-{int(as_)}")
 
 
 def settle_soccer(state, results, now):
@@ -517,9 +752,7 @@ def settle_soccer(state, results, now):
                     found = r
                     break
         if found:
-            res = "home" if found["hg"] > found["ag"] else ("draw" if found["hg"] == found["ag"] else "away")
-            pick = "draw" if b["pick"] == "Draw" else ("home" if b["pick"] == b["home"] else "away")
-            finish(state, b, res == pick, f"{found['hg']}-{found['ag']}")
+            settle_bet(state, b, found["hg"], found["ag"])
         else:
             still.append(b)
     state["open_bets"] = still
@@ -534,21 +767,12 @@ def settle_with_scores(state, api, sport, now):
     done = {}
     for ev in data:
         if ev.get("completed") and ev.get("scores"):
-            sc = {s.get("name"): to_float(s.get("score")) for s in ev["scores"]}
-            done[ev["id"]] = sc
+            done[ev["id"]] = {s.get("name"): to_float(s.get("score")) for s in ev["scores"]}
     still = []
     for b in state["open_bets"]:
         sc = done.get(b["event"]) if b["sport"] == sport else None
         if sc and b["home"] in sc and b["away"] in sc and None not in (sc[b["home"]], sc[b["away"]]):
-            hs, as_ = sc[b["home"]], sc[b["away"]]
-            if b["pick"] == "Draw":
-                won = hs == as_
-            elif b["pick"] in sc:
-                other = as_ if b["pick"] == b["home"] else hs
-                won = sc[b["pick"]] > other
-            else:
-                won = None
-            finish(state, b, won, f"{int(hs)}-{int(as_)}")
+            settle_bet(state, b, sc[b["home"]], sc[b["away"]])
         else:
             still.append(b)
     state["open_bets"] = still
@@ -559,7 +783,7 @@ def void_old(state, now):
     for b in state["open_bets"]:
         kick = parse_iso(b["commence"])
         if kick and now - kick > timedelta(days=5):
-            finish(state, b, None, "-")
+            finish(state, b, "void", "-")
         else:
             still.append(b)
     state["open_bets"] = still
@@ -624,19 +848,19 @@ def tip_text(b):
         local = kick.astimezone(ZoneInfo("Europe/Budapest")).strftime("%m.%d. %H:%M")
     except Exception:
         local = (kick + timedelta(hours=1)).strftime("%m.%d. %H:%M") if kick else b["commence"]
-    if b["pick"] == "Draw":
-        tip = "X – Döntetlen"
-    elif b["pick"] == b["home"]:
-        tip = f"1 – {b['pick']}"
-    elif b["pick"] == b["away"]:
-        tip = f"2 – {b['pick']}"
-    else:
-        tip = b["pick"]
+    mk = b.get("mk", "h2h")
+    tip = b.get("tip") or tip_label(b["sport"], mk, b["pick"], b.get("point"), b["home"], b["away"])
     search = b["away"] if b["pick"] == b["away"] else b["home"]
+    warn = ""
+    if mk != "h2h":
+        warn = ("⚠️ Csak ha a TippmixPro-n <b>pontosan ez a vonal</b> van "
+                f"({h(format(b['point'], '+g') if mk == 'spreads' else format(b['point'], 'g'))}). "
+                "Más vonalra ez a minimum odds nem érvényes!\n")
     return (f"🎯 <b>{h(b['market'])}</b> · {h(local)}\n"
             f"{h(b['home'])} – {h(b['away'])}\n"
             f"Tipp: <b>{h(tip)}</b>\n"
             f"Csak ha az odds legalább: <b>{b['tip_odds']:.2f}</b>\n"
+            f"{warn}"
             f"Tét: a kereted <b>1%</b>-a\n\n"
             f"🔎 Keresd (koppints a másoláshoz): <code>{h(search)}</code>\n"
             f"👉 <a href=\"{TIPPMIX_URL}\">TippmixPro megnyitása</a>")
@@ -650,9 +874,15 @@ def tip_stats(state):
     profit = sum((b["tip_odds"] - 1) if b["result"] == "nyert" else -1 for b in done)
     avg = sum(clvs) / len(clvs) if clvs else None
     go = len(clvs) >= GO_LIVE_MIN_TIPS and avg is not None and avg >= GO_LIVE_MIN_CLV
+    by_mk = {}
+    for b in measured:
+        d = by_mk.setdefault(MK_NAMES.get(b.get("mk", "h2h"), "?"), [0, 0.0])
+        d[0] += 1
+        d[1] += b["tip_odds"] * b["p_close"] - 1
     return {"sent": len(bets), "measured": len(clvs), "clv": round(avg, 4) if avg is not None else None,
             "settled": len(done), "wins": sum(1 for b in done if b["result"] == "nyert"),
-            "roi": round(profit / len(done), 4) if done else None, "go_live": go}
+            "roi": round(profit / len(done), 4) if done else None, "go_live": go,
+            "by_market": {k: {"n": n, "clv": round(c / n, 4)} for k, (n, c) in by_mk.items()}}
 
 
 def telegram(state, now):
@@ -686,12 +916,14 @@ def telegram(state, now):
         clv = f"{st['clv'] * 100:+.1f}%" if st["clv"] is not None else "még nincs"
         roi = f"{st['roi'] * 100:+.1f}%" if st["roi"] is not None else "még nincs"
         status = "IGEN ✅" if st["go_live"] else f"MÉG NEM (kell: {GO_LIVE_MIN_TIPS} mért tipp és +1% CLV)"
+        per = " · ".join(f"{k}: {v['clv'] * 100:+.1f}% ({v['n']})" for k, v in st["by_market"].items())
         tg_send(state, token, chat,
                 "📊 <b>Napi összefoglaló</b>\n"
                 f"Küldött tippek: {st['sent']} · lezárt: {st['settled']} (nyert: {st['wins']})\n"
                 f"ROI (a minimum oddsra számolva): {roi}\n"
                 f"Átlagos CLV: {clv} ({st['measured']} mért)\n"
-                f"Átállás valódi pénzre: {status}"
+                + (f"Piaconként: {h(per)}\n" if per else "")
+                + f"Átállás valódi pénzre: {status}"
                 + (f"\n{url}" if url else ""))
 
 
@@ -701,12 +933,13 @@ def main():
     state = load_state()
     state["notes"] = []
 
-    # 1) foci: múltbeli ellenőrzés + eredmények
+    # 1) foci: múltbeli ellenőrzés piaconként + eredmények
     hist, results = load_soccer()
     for key, (code, name) in SOCCER.items():
-        m = market(state, key, name)
-        if hist.get(key):
-            m["hist"] = hist_eval(hist[key])
+        for mk in markets_for(key):
+            m = market(state, f"{key}|{mk}", f"{name} – {mk_name(key, mk)}")
+            if hist.get(key, {}).get(mk):
+                m["hist"] = hist_eval(hist[key][mk])
     settle_soccer(state, results, now)
 
     key = os.environ.get("ODDS_API_KEY", "").strip()
@@ -732,8 +965,15 @@ def main():
         for m in state["markets"].values():
             m["available"] = False
         for k, title in available.items():
-            market(state, k, title)["available"] = True
+            for mk in markets_for(k):
+                market(state, f"{k}|{mk}", f"{title} – {mk_name(k, mk)}")["available"] = True
         update_statuses(state)
+
+        def sport_mks(sport):
+            """A sport lekérendő piacai: a KIZÁRVA piacokat nem kérjük le (kreditet spórol)."""
+            return [mk for mk in markets_for(sport)
+                    if state["markets"].get(f"{sport}|{mk}", {}).get("status") != "KIZÁRVA"
+                    and state["markets"].get(f"{sport}|{mk}", {}).get("available")]
 
         budget = run_budget(state, now)
         spent = 0
@@ -747,62 +987,91 @@ def main():
             settle_with_scores(state, api, sport, now)
             spent += 2
 
-        # 4) melyik piacokat kérjük le: előbb ahol hamarosan kezdődő fogadásunk van,
-        #    aztán az aktívak, végül a próbák (körbe-körbe)
+        # 4) melyik sportokat kérjük le: előbb ahol hamarosan kezdődő fogadásunk van,
+        #    aztán ahol van aktív piac, végül a próbák (körbe-körbe)
         soon = [b["sport"] for b in state["open_bets"]
-                if parse_iso(b["commence"]) and now < parse_iso(b["commence"]) < now + timedelta(hours=8)]
-        soon += [h["sport"] for h in state.get("close_hist", {}).values()
-                 if parse_iso(h["commence"]) and now < parse_iso(h["commence"]) < now + timedelta(hours=8)]
-        active = [k for k, m in state["markets"].items() if m["available"] and m["status"] == "AKTÍV"]
-        trial = sorted(k for k, m in state["markets"].items() if m["available"] and m["status"] == "PRÓBA")
+                if parse_iso(b["commence"]) and now < parse_iso(b["commence"]) < now + timedelta(hours=SOON_HOURS)]
+        soon += [x["sport"] for x in state.get("close_hist", {}).values()
+                 if parse_iso(x["commence"]) and now < parse_iso(x["commence"]) < now + timedelta(hours=SOON_HOURS)]
+        sports = sorted({k.split("|")[0] for k in state["markets"]})
+        active = [s for s in sports if any(state["markets"].get(f"{s}|{mk}", {}).get("status") == "AKTÍV"
+                                           for mk in sport_mks(s))]
+        # próbák: előbb a foci, a többi sport csak ha marad kredit
+        trial = [s for s in sports if s not in active and sport_mks(s) and is_soccer(s)]
+        trial_other = [s for s in sports if s not in active and sport_mks(s) and not is_soccer(s)]
         if trial:
             r = state.get("rr", 0) % len(trial)
             trial = trial[r:] + trial[:r]
         order = []
-        for k in soon + sorted(active) + trial:
-            if k not in order and state["markets"].get(k, {}).get("available"):
+        for k in soon + active + trial + trial_other:
+            if k not in order and sport_mks(k):
                 order.append(k)
         cands, fetched = [], []
         state["_value"] = []
+        last_fetch = state.setdefault("last_fetch", {})
+        skipped_empty = skipped_recent = 0
         for sport in order:
-            if spent + 1 > budget:
-                break
+            mks = sport_mks(sport)
+            cost = len(mks)
+            if spent + cost > budget:
+                continue
+            if sport not in soon:
+                # nemrég már megnéztük, és nincs közeli meccs: most kihagyjuk (kreditet spórol)
+                lf = parse_iso(last_fetch.get(sport, ""))
+                if lf and now - lf < timedelta(hours=REFETCH_HOURS):
+                    skipped_recent += 1
+                    continue
+                # INGYENES ellenőrzés: van-e egyáltalán meccs a következő napokban?
+                try:
+                    evs = api.get(f"/sports/{sport}/events",
+                                  commenceTimeFrom=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                  commenceTimeTo=(now + timedelta(hours=LOOKAHEAD_HOURS)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+                    if not evs:
+                        skipped_empty += 1
+                        continue
+                except Exception:
+                    pass  # ha nem sikerül, a biztonság kedvéért lekérjük az oddsokat
             try:
-                events = api.get(f"/sports/{sport}/odds/", regions="eu", markets="h2h",
+                events = api.get(f"/sports/{sport}/odds/", regions="eu", markets=",".join(mks),
                                  oddsFormat="decimal")
             except Exception as e:
                 state["notes"].append(f"Odds-lekérés sikertelen ({sport}): {e}")
-                spent += 1
+                spent += cost
                 continue
-            spent += 1
+            spent += cost
             fetched.append(sport)
-            process_events(state, sport, events, now, cands)
+            last_fetch[sport] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+            process_events(state, sport, events, now, cands, mks)
         state["rr"] = state.get("rr", 0) + max(1, len([k for k in fetched if k in trial]))
+        if skipped_empty or skipped_recent:
+            state["notes"].append(f"Kreditspórolás: {skipped_empty} liga kihagyva, mert nincs meccse 48 órán belül; "
+                                  f"{skipped_recent} kihagyva, mert {REFETCH_HOURS} órán belül már megnézte.")
         update_statuses(state)
         place(state, cands)
-        # értéklista: a most lekért piacok friss sorai + a többi piac még érvényes sorai
+        # értéklista: a most lekért sportok friss sorai + a többi még érvényes sorai
         keep = [v for v in state.get("value_list", [])
                 if v["sport"] not in fetched and parse_iso(v["commence"]) and parse_iso(v["commence"]) > now]
         vl = sorted(keep + state.pop("_value", []), key=lambda v: (v["commence"], v["market"]))
         state["value_list"] = vl[:VALUE_MAX_ROWS]
         state["value_updated"] = now.strftime("%Y-%m-%d %H:%M UTC")
-        hist = state.get("close_hist", {})
-        for k in [k for k, h in hist.items()
-                  if not parse_iso(h["commence"]) or now - parse_iso(h["commence"]) > timedelta(days=CLOSE_KEEP_DAYS)]:
-            del hist[k]
-        started = [h for h in hist.values() if parse_iso(h["commence"]) <= now]
-        state["closing_list"] = sorted(started, key=lambda h: h["commence"], reverse=True)[:150]
+        ch = state.get("close_hist", {})
+        for k in [k for k, x in ch.items()
+                  if not parse_iso(x["commence"]) or now - parse_iso(x["commence"]) > timedelta(days=CLOSE_KEEP_DAYS)]:
+            del ch[k]
+        started = [x for x in ch.values() if parse_iso(x["commence"]) <= now]
+        state["closing_list"] = sorted(started, key=lambda x: x["commence"], reverse=True)[:150]
         seen, pin = state.pop("_seen", 0), state.pop("_pin", 0)
         if seen and not pin:
             state["notes"].append(f"Figyelem: {seen} eseményből egyiknél sem volt friss Pinnacle-odds, "
                                   "így nem lehetett értékelni.")
-        state["notes"].insert(0, f"Ebben a futásban {len(fetched)} piacot nézett meg "
-                                 f"(keret: {budget} lekérés, maradt a hónapra: "
+        state["notes"].insert(0, f"Ebben a futásban {len(fetched)} sportot/ligát nézett meg "
+                                 f"(keret: {budget} kredit, elhasznált: {spent}, maradt a hónapra: "
                                  f"{state.get('api_remaining', '?')}).")
 
     void_old(state, now)
     update_statuses(state)
     telegram(state, now)
+    state.pop("_value", None)
     state["settled"] = state["settled"][-1000:]
     state["notes"] = list(dict.fromkeys(state["notes"]))[:15]
     state["cash"] = round(state["cash"], 2)
@@ -812,6 +1081,7 @@ def main():
     state["equity"] = equity
     state["history"].append({"t": now.strftime("%m-%d %H:%M"), "equity": equity})
     state["history"] = state["history"][-1500:]
+    state["rules"] = {"min_odds": MIN_ODDS, "max_odds": MAX_ODDS, "min_edge": MIN_EDGE}
     save_state(state)
     act = [m["name"] for m in state["markets"].values() if m["status"] == "AKTÍV"]
     print(f"Kész. Érték: {equity:.2f}. Aktív piacok: {', '.join(act) or 'nincs'}")
