@@ -5,27 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fogadó bot</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mut:#6b7280;--ok:#15803d;--bad:#b91c1c;--ln:#e5e7eb;--ac:#2563eb}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--tx:#e8eaed;--mut:#9aa0a9;--ok:#4ade80;--bad:#f87171;--ln:#2a2e36;--ac:#60a5fa}}
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mut:#6b7280;--ok:#15803d;--bad:#b91c1c;--warn:#a16207;--ln:#e5e7eb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--tx:#e8eaed;--mut:#9aa0a9;--ok:#4ade80;--bad:#f87171;--warn:#facc15;--ln:#2a2e36}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,sans-serif;padding:12px;max-width:720px;margin:auto}
+body{margin:0 auto;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,sans-serif;padding:12px;max-width:720px}
 h1{font-size:20px;margin:6px 0 2px}
 h2{font-size:15px;margin:0 0 8px}
 .sub{color:var(--mut);font-size:12px;margin-bottom:10px}
 .card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .k{color:var(--mut);font-size:12px}.v{font-size:20px;font-weight:600}
-.ok{color:var(--ok)}.bad{color:var(--bad)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.mut{color:var(--mut)}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--ln);white-space:nowrap}
 th{color:var(--mut);font-weight:500}
 svg{width:100%;height:140px;display:block}
 .note{font-size:12px;color:var(--mut);margin:2px 0}
+.tag{font-size:11px;padding:1px 6px;border-radius:8px;border:1px solid currentColor}
 </style>
 </head>
 <body>
-<h1>⚽ Fogadó bot</h1>
+<h1>⚽🏀 Fogadó bot</h1>
 <div class="sub" id="upd">Betöltés…</div>
 
 <div class="card"><div class="grid">
@@ -35,25 +36,40 @@ svg{width:100%;height:140px;display:block}
   <div><div class="k">Lezárt / nyitott</div><div class="v" id="cnt">–</div></div>
 </div></div>
 
-<div class="card"><h2>Bankroll alakulása (élő)</h2><svg id="ch" viewBox="0 0 300 140" preserveAspectRatio="none"></svg>
-<div class="note" id="chnote"></div></div>
+<div class="card"><h2>📲 Telegram-tippek eredménye</h2>
+<div class="note" style="margin-bottom:6px">A bot magától követi a Telegramra küldött tippeket, úgy számolva, mintha pont a minimum oddsot kaptad volna.</div>
+<div class="grid" id="tips"></div></div>
+
+<div class="card"><h2>🎯 Értéklista – TippmixPro / Vegas.hu</h2>
+<div class="note" style="margin-bottom:6px">Ha a te irodád oddsa <b>legalább a „Min. odds”</b>, az értékes fogadás (min. 3% előny a Pinnacle-alapú valós eséllyel szemben). Tét: a kereted <b>max. 1%-a</b>, egyszerre max. 10% legyen nyitva. Vesztés után ne emelj tétet. Az oddsok gyorsan változnak: a frissítés után minél hamarabb nézd meg.</div>
+<div class="note" id="vupd"></div>
+<div class="scroll"><table id="val"></table></div></div>
+
+<div class="card"><h2>📒 Záró valós oddsok – a naplóhoz</h2>
+<div class="note" style="margin-bottom:6px">Már elkezdődött meccsek. Keresd meg, amire fogadtál, és a <b>„Záró odds”</b> értéket írd be a napló „Záró odds” oszlopába – a napló ebből számolja a CLV-t. Az „Óra” mutatja, hány órával a kezdés előtt mérte utoljára (minél kisebb, annál pontosabb).</div>
+<div class="scroll"><table id="clo"></table></div></div>
+
+<div class="card"><h2>Bankroll alakulása (piacfigyelő)</h2><svg id="ch" viewBox="0 0 300 140" preserveAspectRatio="none"></svg>
+<div class="note">Szaggatott vonal: kezdőtőke. Csak az AKTÍV piacok fogadásai számítanak bele.</div></div>
+
+<div class="card"><h2>Piacok állapota</h2>
+<div class="note" style="margin-bottom:6px">AKTÍV: bizonyított előny, fogad · PRÓBA: papíron fogad és mér · KIZÁRVA: nem volt előny. CLV = záróodds-előny (pozitív a jó).</div>
+<div class="scroll"><table id="mk"></table></div></div>
 
 <div class="card"><h2>Nyitott fogadások</h2><div class="scroll"><table id="open"></table></div></div>
 <div class="card"><h2>Utolsó lezárt fogadások</h2><div class="scroll"><table id="set"></table></div></div>
-
-<div class="card"><h2>Visszatesztelés (2025/26)</h2><div class="grid" id="bt"></div>
-<svg id="btch" viewBox="0 0 300 140" preserveAspectRatio="none" style="margin-top:8px"></svg></div>
-
 <div class="card"><h2>Megjegyzések</h2><div id="notes"></div></div>
 
 <script>
-var LG={E0:"PL",SP1:"LaLiga",D1:"BL",I1:"SA",F1:"L1"};
 function $(i){return document.getElementById(i)}
 function fmt(x){return (Math.round(x*100)/100).toLocaleString("hu-HU")}
 function sgn(x){return (x>0?"+":"")+fmt(x)}
+function pc(x){return x==null?"–":(x>0?"+":"")+(x*100).toFixed(1)+"%"}
 function cls(x){return x>0?"ok":(x<0?"bad":"")}
+function esc(s){var d=document.createElement("div");d.textContent=String(s==null?"":s);return d.innerHTML}
+function lt(iso){var t=new Date(iso);if(isNaN(t))return iso.slice(5,16).replace("T"," ");return t.toLocaleString("hu-HU",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function pick(b){return b.pick==="Draw"?"Döntetlen":b.pick}
 function line(svg,vals,base){
-  svg.textContent="";
   if(!vals||vals.length<2){svg.innerHTML='<text x="150" y="75" text-anchor="middle" fill="currentColor" font-size="12" opacity=".5">Még kevés adat</text>';return}
   var mn=Math.min.apply(null,vals.concat([base])),mx=Math.max.apply(null,vals.concat([base]));
   if(mx===mn){mx+=1}
@@ -63,35 +79,57 @@ function line(svg,vals,base){
    '<polyline points="'+pts+'" fill="none" stroke="#2563eb" stroke-width="2" vector-effect="non-scaling-stroke"/>';
 }
 function table(el,head,rows){
-  el.textContent="";
   var t="<tr>"+head.map(function(h){return "<th>"+h+"</th>"}).join("")+"</tr>";
-  if(!rows.length)t+="<tr><td colspan='"+head.length+"' style='color:var(--mut)'>Nincs adat</td></tr>";
+  if(!rows.length)t+="<tr><td colspan='"+head.length+"' class='mut'>Nincs adat</td></tr>";
   rows.forEach(function(r){t+="<tr>"+r.map(function(c){return "<td>"+c+"</td>"}).join("")+"</tr>"});
   el.innerHTML=t;
 }
-function esc(s){var d=document.createElement("div");d.textContent=String(s);return d.innerHTML}
+var ST={"AKTÍV":"ok","PRÓBA":"warn","KIZÁRVA":"bad"};
 fetch("data.json?"+Date.now()).then(function(r){return r.json()}).then(function(d){
   $("upd").textContent="Utolsó frissítés: "+d.updated+" · virtuális pénz, nem valódi fogadás";
-  var eq=d.equity,pf=eq-d.start_bank;
-  $("eq").textContent=fmt(eq);
+  var pf=d.equity-d.start_bank;
+  $("eq").textContent=fmt(d.equity);
   $("pf").textContent=sgn(pf);$("pf").className="v "+cls(pf);
   $("cash").textContent=fmt(d.cash);
-  $("cnt").textContent=d.settled.length+" / "+d.open_bets.length;
-  var h=d.history.map(function(x){return x.equity});
-  line($("ch"),h,d.start_bank);
-  $("chnote").textContent="Szaggatott vonal: kezdőtőke ("+fmt(d.start_bank)+")";
-  table($("open"),["Dátum","Liga","Meccs","Tipp","Odds","Tét"],d.open_bets.slice().sort(function(a,b){return a.date<b.date?-1:1}).map(function(b){
-    return [esc(b.date.slice(5)),esc(LG[b.league]||b.league),esc(b.home+" – "+b.away),esc(b.pick),esc(b.odds),esc(fmt(b.stake))]}));
-  table($("set"),["Dátum","Meccs","Tipp","Eredmény","Profit"],d.settled.slice(-15).reverse().map(function(b){
-    var p=b.profit;return [esc(b.date.slice(5)),esc(b.home+" – "+b.away),esc(b.pick+" @"+b.odds),esc(b.score+" "+b.result),'<span class="'+cls(p)+'">'+esc(sgn(p))+'</span>']}));
-  var bt=d.backtest||{};
-  if(bt.bets){
-    $("bt").innerHTML=[["Fogadás",bt.bets],["Találat",(bt.wins/bt.bets*100).toFixed(1)+"%"],
-      ["ROI",(bt.roi*100).toFixed(1)+"%"],["Max. visszaesés",(bt.max_dd*100).toFixed(0)+"%"],
-      ["Profit",sgn(bt.profit)],["Záró bankroll",fmt(bt.final_bank)]].map(function(x){
-      return '<div><div class="k">'+x[0]+'</div><div class="v" style="font-size:17px">'+esc(x[1])+'</div></div>'}).join("");
-    line($("btch"),bt.curve,d.start_bank);
-  }else{$("bt").textContent="Nincs visszatesztadat."}
+  var real=d.settled.filter(function(b){return !b.paper}), ropen=d.open_bets.filter(function(b){return !b.paper});
+  $("cnt").textContent=real.length+" / "+ropen.length;
+  line($("ch"),(d.history||[]).map(function(x){return x.equity}),d.start_bank);
+
+  var tp=d.tips||{sent:0,settled:0,wins:0,measured:0,clv:null,roi:null,go_live:false};
+  $("tips").innerHTML=[["Küldött tipp",tp.sent],["Lezárt (nyert)",tp.settled+" ("+tp.wins+")"],
+    ["ROI",pc(tp.roi)],["Átlagos CLV",pc(tp.clv)+' <span class="mut">('+tp.measured+')</span>'],
+    ["Átállás valódi pénzre",tp.go_live?'<span class="ok">IGEN ✅</span>':'<span class="warn">MÉG NEM</span>'],
+    ["Feltétel",'<span class="mut">50 mért tipp, +1% CLV</span>']].map(function(x){
+    return '<div><div class="k">'+x[0]+'</div><div class="v" style="font-size:17px">'+x[1]+'</div></div>'}).join("");
+  var vl=d.value_list||[];
+  $("vupd").textContent=d.value_updated?"Értéklista frissítve: "+d.value_updated:"";
+  table($("val"),["Kezdés","Piac","Meccs","Tipp","Valós odds","Min. odds"],vl.map(function(v){
+    var t=v.pick==="Draw"?"Döntetlen":(v.pick===v.home?"1 – "+v.pick:(v.pick===v.away?"2 – "+v.pick:v.pick));
+    if(v.pick==="Draw")t="X – Döntetlen";
+    return [esc(lt(v.commence)),esc(v.market),esc(v.home+" – "+v.away),esc(t),
+      '<span class="mut">'+esc(v.fair)+'</span>','<b>'+esc(v.min_odds)+'</b>']}));
+
+  function tip(v){return v.pick==="Draw"?"X – Döntetlen":(v.pick===v.home?"1 – "+v.pick:(v.pick===v.away?"2 – "+v.pick:v.pick))}
+  table($("clo"),["Kezdés","Meccs","Tipp","Záró odds","Óra"],(d.closing_list||[]).map(function(v){
+    return [esc(lt(v.commence)),esc(v.home+" – "+v.away),esc(tip(v)),'<b>'+esc(v.close_fair)+'</b>',
+      '<span class="mut">'+esc(v.hours_before)+'</span>']}));
+
+  var order={"AKTÍV":0,"PRÓBA":1,"KIZÁRVA":2};
+  var mk=Object.keys(d.markets||{}).map(function(k){return d.markets[k]})
+    .filter(function(m){return m.available||m.hist||m.live_n})
+    .sort(function(a,b){return (order[a.status]-order[b.status])||a.name.localeCompare(b.name)});
+  table($("mk"),["Piac","Állapot","Múlt CLV","Élő CLV"],mk.map(function(m){
+    var h=m.hist&&m.hist.bets?pc(m.hist.clv)+' <span class="mut">('+m.hist.bets+')</span>':'<span class="mut">–</span>';
+    var lv=m.live_n?pc(m.live_clv/m.live_n)+' <span class="mut">('+m.live_n+')</span>':'<span class="mut">–</span>';
+    return [esc(m.name)+(m.available?'':' <span class="mut">(szünet)</span>'),
+      '<span class="tag '+ST[m.status]+'">'+esc(m.status)+'</span>',h,lv]}));
+
+  table($("open"),["Kezdés","Piac","Meccs","Tipp","Odds","Tét"],d.open_bets.slice().sort(function(a,b){return a.commence<b.commence?-1:1}).map(function(b){
+    return [esc(lt(b.commence)),esc(b.market),esc(b.home+" – "+b.away),esc(pick(b)),esc(b.odds),
+      b.paper?'<span class="tag warn">próba</span>':esc(fmt(b.stake))]}));
+  table($("set"),["Dátum","Meccs","Tipp","Eredmény","Profit"],d.settled.slice(-20).reverse().map(function(b){
+    var p=b.paper?'<span class="tag warn">próba</span>':'<span class="'+cls(b.profit)+'">'+esc(sgn(b.profit))+'</span>';
+    return [esc(b.date.slice(5)),esc(b.home+" – "+b.away),esc(pick(b)+" @"+b.odds),esc(b.score+" "+b.result),p]}));
   $("notes").innerHTML=(d.notes&&d.notes.length?d.notes.map(function(n){return '<div class="note">• '+esc(n)+'</div>'}).join(""):'<div class="note">Nincs megjegyzés.</div>');
 }).catch(function(){$("upd").textContent="Még nincs adat. Futtasd le egyszer a botot (Actions → Run workflow)."});
 </script>
