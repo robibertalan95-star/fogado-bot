@@ -583,6 +583,10 @@ def tg_chat(state, token):
             chat = msg.get("chat")
             if chat and chat.get("id"):
                 state["tg_chat"] = str(chat["id"])
+                tg_send(state, token, state["tg_chat"],
+                        "✅ <b>A Fogadó bot kapcsolódott.</b>\n"
+                        "Ide küldöm a tippeket (naponta 3 ellenőrzés, csak ha van értékes meccs), "
+                        "és esténként egy összefoglalót.")
                 return state["tg_chat"]
     except Exception as e:
         state["notes"].append(f"Telegram: a csevegés nem található ({e}).")
