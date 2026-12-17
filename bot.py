@@ -89,6 +89,7 @@ TIPS_PER_RUN = 5          # Telegram: legfeljebb ennyi tipp futásonként
 GO_LIVE_MIN_TIPS = 50     # átállás: ennyi tipp záró-odds méréssel kell
 GO_LIVE_MIN_CLV = 0.01    # átállás: ennyi átlagos CLV kell (a minimum oddsra számolva)
 SUMMARY_HOUR_UTC = 19     # napi összefoglaló a 19:00 UTC-s futásnál
+TIPPMIX_URL = "https://www.tippmixpro.hu/"   # a tippekben szereplő link
 CLOSE_KEEP_DAYS = 3       # záró valós oddsok: ennyi napig látszanak az oldalon
 # ---------------------------------------------
 
@@ -631,11 +632,14 @@ def tip_text(b):
         tip = f"2 – {b['pick']}"
     else:
         tip = b["pick"]
+    search = b["away"] if b["pick"] == b["away"] else b["home"]
     return (f"🎯 <b>{h(b['market'])}</b> · {h(local)}\n"
             f"{h(b['home'])} – {h(b['away'])}\n"
             f"Tipp: <b>{h(tip)}</b>\n"
             f"Csak ha az odds legalább: <b>{b['tip_odds']:.2f}</b>\n"
-            f"Tét: a kereted <b>1%</b>-a")
+            f"Tét: a kereted <b>1%</b>-a\n\n"
+            f"🔎 Keresd (koppints a másoláshoz): <code>{h(search)}</code>\n"
+            f"👉 <a href=\"{TIPPMIX_URL}\">TippmixPro megnyitása</a>")
 
 
 def tip_stats(state):
