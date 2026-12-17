@@ -1,8 +1,21 @@
 """
-Fogadó bot - GitHub Actions-on futó változat (virtuális pénzzel).
-Top 5 liga, Poisson-modell, value betting, Kelly-tört tétezés.
-Csak a Python alapkönyvtárát használja.
-Kimenet: data.json (ezt olvassa az irányítópult).
+Fogadó bot 2. változat - GitHub Actions-on fut, virtuális pénzzel.
+
+Mi változott az 1. változathoz képest:
+- Folyamatosan tanuló Poisson-modell (a friss formát jobban súlyozza).
+- A modell becslését összeveti a piaccal (fogadóirodák átlagos esélyei),
+  és csak akkor fogad, ha a kettő együtt is elég előnyt mutat.
+- A beállításokat a bot maga választja ki a 2024/25-ös szezonon, majd
+  a 2025/26-os szezonon ellenőrzi (ezt a választáskor nem látta).
+- Kétféle "igazság-mércét" próbál: a fogadóirodák átlagát és a Pinnacle-t
+  (a legpontosabb iroda). Akkor fogad, ha egy másik iroda jobb oddsot ad,
+  mint ami a mérce szerint járna.
+- Biztonsági zár: csak akkor köt élő fogadást, ha az ellenőrző szezonban
+  bizonyítottan volt előnye (pozitív záróodds-előny). Különben pihen.
+- Kis rizikó: max. 3.0-s odds, fogadásonként max. 1% tét,
+  egyszerre max. 10% lehet nyitott fogadásban. Nincs tétemelés vesztés után.
+
+Csak a Python alapkönyvtárát használja. Kimenet: data.json.
 """
 import csv
 import difflib
@@ -16,24 +29,35 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 # ---------------- BEÁLLÍTÁSOK ----------------
+MODEL_VERSION = 4
 LEAGUES = {"E0": "Premier League", "SP1": "La Liga", "D1": "Bundesliga",
            "I1": "Serie A", "F1": "Ligue 1"}
 SPORTS = {"E0": "soccer_epl", "SP1": "soccer_spain_la_liga", "D1": "soccer_germany_bundesliga",
           "I1": "soccer_italy_serie_a", "F1": "soccer_france_ligue_one"}
-SEASONS = ["2324", "2425", "2526", "2627"]   # az utolsó a folyó szezon
-BACKTEST_SEASONS = {"2526"}                  # ezen tesztelünk visszamenőleg
+SEASONS = ["2223", "2324", "2425", "2526", "2627"]  # az utolsó a folyó szezon
+VALID_SEASON = "2425"     # ezen választja ki a beállítást
+TEST_SEASON = "2526"      # ezen ellenőrzi (ezt a választáskor nem látja)
 START_BANK = 1000.0
-MIN_EDGE = 0.05
-MAX_EDGE = 0.50
 KELLY_FRACTION = 0.25
-MAX_STAKE_PCT = 0.03
-SHRINK_K = 6
-MIN_GAMES = 5
+MAX_STAKE_PCT = 0.01      # egy fogadás max. a keret 1%-a
+MAX_ODDS = 3.0            # ennél nagyobb oddsra nem fogad
+MAX_EXPOSURE = 0.10       # egyszerre max. a keret 10%-a lehet nyitott fogadásban
+MIN_GAMES = 6             # ennyi meccs kell csapatonként az adatokban
+MIN_VALID_BETS = 60       # legalább ennyi fogadás kell egy beállítás értékeléséhez
 LOOKAHEAD_DAYS = 4
 DATA_PATH = "data.json"
+EXCLUDED_BOOKS = ("betfair_ex", "matchbook", "smarkets")  # tőzsdék kihagyva
+
+# a kipróbált beállítások
+GRID_LR = [0.03, 0.06]              # tanulási sebesség (mennyire gyorsan reagál a formára)
+GRID_W = [0.0, 0.2, 0.35]           # saját modell súlya (0 = csak a piac)
+GRID_REF = ["avg", "pin"]          # igazság-mérce: irodák átlaga vagy Pinnacle
+MIN_TEST_CLV = 0.005               # ennyi záróodds-előny kell az ellenőrző szezonban
+GRID_EDGE = [0.02, 0.04, 0.07]      # minimális előny
 # ---------------------------------------------
 
 URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
+LABELS = ["Hazai", "Döntetlen", "Vendég"]
 
 ALIASES = {
     "Manchester United": "Man United", "Manchester City": "Man City",
@@ -86,12 +110,18 @@ def to_float(x):
         return None
 
 
-def get_odds(row):
-    for prefix in ("B365", "Avg"):
-        o = [to_float(row.get(prefix + s)) for s in ("H", "D", "A")]
+def odds_triplet(row, prefixes):
+    for p in prefixes:
+        o = [to_float(row.get(p[0])), to_float(row.get(p[1])), to_float(row.get(p[2]))]
         if all(v and v > 1 for v in o):
             return o
     return None
+
+
+AVG_COLS = [("AvgH", "AvgD", "AvgA"), ("BbAvH", "BbAvD", "BbAvA"), ("B365H", "B365D", "B365A")]
+MAX_COLS = [("MaxH", "MaxD", "MaxA"), ("BbMxH", "BbMxD", "BbMxA"), ("B365H", "B365D", "B365A")]
+PIN_COLS = [("PSH", "PSD", "PSA")]
+CLOSE_COLS = [("PSCH", "PSCD", "PSCA"), ("AvgCH", "AvgCD", "AvgCA"), ("B365CH", "B365CD", "B365CA")]
 
 
 def load_all():
@@ -103,11 +133,15 @@ def load_all():
             for r in rows:
                 d = parse_date(r.get("Date", ""))
                 hg, ag = to_float(r.get("FTHG")), to_float(r.get("FTAG"))
-                if d is None or hg is None or ag is None:
+                if d is None or hg is None or ag is None or not r.get("HomeTeam"):
                     continue
                 matches.append({"date": d, "league": league, "season": season,
                                 "home": r["HomeTeam"], "away": r["AwayTeam"],
-                                "hg": int(hg), "ag": int(ag), "odds": get_odds(r)})
+                                "hg": int(hg), "ag": int(ag),
+                                "avg": odds_triplet(r, AVG_COLS),
+                                "max": odds_triplet(r, MAX_COLS),
+                                "close": odds_triplet(r, CLOSE_COLS),
+                                "pin": odds_triplet(r, PIN_COLS)})
     matches.sort(key=lambda m: m["date"])
     return matches
 
@@ -118,11 +152,12 @@ def poisson_pmf(k, lam):
 
 
 def outcome_probs(lam_h, lam_a, max_goals=10):
+    ph_ = [poisson_pmf(i, lam_h) for i in range(max_goals + 1)]
+    pa_ = [poisson_pmf(j, lam_a) for j in range(max_goals + 1)]
     ph = pd = pa = 0.0
     for i in range(max_goals + 1):
-        pi = poisson_pmf(i, lam_h)
         for j in range(max_goals + 1):
-            p = pi * poisson_pmf(j, lam_a)
+            p = ph_[i] * pa_[j]
             if i > j:
                 ph += p
             elif i == j:
@@ -130,101 +165,210 @@ def outcome_probs(lam_h, lam_a, max_goals=10):
             else:
                 pa += p
     s = ph + pd + pa
-    return ph / s, pd / s, pa / s
+    return [ph / s, pd / s, pa / s]
 
 
 class Model:
-    def __init__(self):
-        self.lg = {}
-        self.tm = {}
+    """Folyamatosan tanuló Poisson-modell: minden meccs után kicsit igazít
+    a csapatok támadó- és védőerején. A friss meccsek többet számítanak."""
+
+    def __init__(self, lr):
+        self.lr = lr
+        self.att, self.dfn, self.games = {}, {}, {}
+        self.avg = {}      # liga -> [hazai gólátlag, vendég gólátlag]
+        self.seen = {}     # liga -> lejátszott meccsek
+        self.last = {}     # (liga, csapat) -> utolsó meccs dátuma
+        self.count = 0
+
+    def _team(self, league, team):
+        key = (league, team)
+        if key not in self.att:
+            # új csapat egy már futó ligában = valószínűleg feljutó, gyengébb
+            start = -0.15 if self.seen.get(league, 0) > 300 else 0.0
+            self.att[key], self.dfn[key], self.games[key] = start, start, 0
+        return key
+
+    def lambdas(self, league, home, away):
+        a = self.avg.get(league, [1.5, 1.2])
+        h, w = self._team(league, home), self._team(league, away)
+        lh = a[0] * math.exp(self.att[h] - self.dfn[w])
+        la = a[1] * math.exp(self.att[w] - self.dfn[h])
+        return min(max(lh, 0.1), 6), min(max(la, 0.1), 6)
 
     def predict(self, league, home, away):
-        lg = self.lg.get(league)
-        th, ta = self.tm.get((league, home)), self.tm.get((league, away))
-        if not lg or not th or not ta or lg[2] < 50:
+        h, w = self._team(league, home), self._team(league, away)
+        if self.games[h] < MIN_GAMES or self.games[w] < MIN_GAMES or self.seen.get(league, 0) < 150:
             return None
-        if th[2] < MIN_GAMES or ta[5] < MIN_GAMES:
-            return None
-        lgh, lga = lg[0] / lg[2], lg[1] / lg[2]
-        k = SHRINK_K
-        h_att = (th[0] + k * lgh) / (th[2] + k) / lgh
-        h_def = (th[1] + k * lga) / (th[2] + k) / lga
-        a_att = (ta[3] + k * lga) / (ta[5] + k) / lga
-        a_def = (ta[4] + k * lgh) / (ta[5] + k) / lgh
-        return outcome_probs(lgh * h_att * a_def, lga * a_att * h_def)
+        return outcome_probs(*self.lambdas(league, home, away))
 
-    def update(self, league, home, away, hg, ag):
-        lg = self.lg.setdefault(league, [0, 0, 0])
-        lg[0] += hg; lg[1] += ag; lg[2] += 1
-        th = self.tm.setdefault((league, home), [0, 0, 0, 0, 0, 0])
-        ta = self.tm.setdefault((league, away), [0, 0, 0, 0, 0, 0])
-        th[0] += hg; th[1] += ag; th[2] += 1
-        ta[3] += ag; ta[4] += hg; ta[5] += 1
+    def update(self, league, home, away, hg, ag, date):
+        lh, la = self.lambdas(league, home, away)
+        h, w = self._team(league, home), self._team(league, away)
+        eh = max(-3.0, min(3.0, hg - lh))
+        ea = max(-3.0, min(3.0, ag - la))
+        lr = self.lr
+        self.att[h] += lr * eh
+        self.dfn[w] -= lr * eh
+        self.att[w] += lr * ea
+        self.dfn[h] -= lr * ea
+        self.games[h] += 1
+        self.games[w] += 1
+        a = self.avg.setdefault(league, [1.5, 1.2])
+        a[0] = 0.995 * a[0] + 0.005 * hg
+        a[1] = 0.995 * a[1] + 0.005 * ag
+        self.seen[league] = self.seen.get(league, 0) + 1
+        self.last[h] = self.last[w] = date
+        self.count += 1
+        if self.count % 50 == 0:
+            self._recenter(date)
+
+    def _recenter(self, date):
+        # az erősségek átlaga maradjon 0 ligánként (az aktív csapatokra)
+        for league in LEAGUES:
+            keys = [k for k in self.att if k[0] == league and
+                    (date - self.last.get(k, date)).days < 400]
+            if not keys:
+                continue
+            ma = sum(self.att[k] for k in keys) / len(keys)
+            md = sum(self.dfn[k] for k in keys) / len(keys)
+            for k in self.att:
+                if k[0] == league:
+                    self.att[k] -= ma
+                    self.dfn[k] -= md
 
 
-def choose(probs, odds):
-    """A legnagyobb előnyű kimenetel, ha az előny a megengedett sávban van."""
+def market_probs(avg_odds):
+    inv = [1 / o for o in avg_odds]
+    s = sum(inv)
+    return [x / s for x in inv]
+
+
+def blend(model_p, market_p, w):
+    return [w * m + (1 - w) * k for m, k in zip(model_p, market_p)]
+
+
+def choose(p, price, min_edge):
     best = None
     for i in range(3):
-        edge = probs[i] * odds[i] - 1
-        if MIN_EDGE <= edge <= MAX_EDGE and (best is None or edge > best[1]):
+        if price[i] > MAX_ODDS:
+            continue
+        edge = p[i] * price[i] - 1
+        if edge >= min_edge and (best is None or edge > best[1]):
             best = (i, edge)
     return best
 
 
 def stake_for(bank, prob, odds):
     kelly = (prob * odds - 1) / (odds - 1)
-    return bank * min(MAX_STAKE_PCT, KELLY_FRACTION * kelly)
+    return max(0.0, bank * min(MAX_STAKE_PCT, KELLY_FRACTION * kelly))
 
 
 # ---------- visszatesztelés ----------
-def backtest(matches):
-    model = Model()
-    bank = START_BANK
-    peak, max_dd = bank, 0.0
-    n = wins = 0
-    staked = 0.0
-    curve = []
+def precompute(matches, lr):
+    """Végigmegy a meccseken, és minden meccsnél feljegyzi a modell
+    előrejelzését (a meccs előtti tudással)."""
+    model = Model(lr)
+    rows = []
     for m in matches:
-        if m["season"] in BACKTEST_SEASONS and m["odds"]:
-            probs = model.predict(m["league"], m["home"], m["away"])
-            pick = choose(probs, m["odds"]) if probs else None
-            if pick:
-                i, _ = pick
-                odds = m["odds"][i]
-                stake = stake_for(bank, probs[i], odds)
-                actual = 0 if m["hg"] > m["ag"] else (1 if m["hg"] == m["ag"] else 2)
-                won = actual == i
-                bank += stake * (odds - 1) if won else -stake
-                staked += stake
-                n += 1
-                wins += won
-                peak = max(peak, bank)
-                max_dd = max(max_dd, (peak - bank) / peak)
-                curve.append(round(bank, 1))
-        model.update(m["league"], m["home"], m["away"], m["hg"], m["ag"])
+        if m["season"] in (VALID_SEASON, TEST_SEASON) and m["avg"] and m["max"]:
+            p = model.predict(m["league"], m["home"], m["away"])
+            if p:
+                res = 0 if m["hg"] > m["ag"] else (1 if m["hg"] == m["ag"] else 2)
+                close = market_probs(m["close"]) if m["close"] else None
+                mkt = {"avg": market_probs(m["avg"]),
+                       "pin": market_probs(m["pin"]) if m["pin"] else None}
+                rows.append((m["season"], p, mkt, m["max"], res, close, m["date"].date()))
+        model.update(m["league"], m["home"], m["away"], m["hg"], m["ag"], m["date"])
+    return rows
+
+
+def simulate(rows, season, w, min_edge, ref):
+    bank, peak, max_dd = START_BANK, START_BANK, 0.0
+    n = wins = 0
+    staked = flat = 0.0
+    clv_sum, clv_n = 0.0, 0
+    curve = []
+    day, day_stake = None, 0.0
+    for s, p_model, mkt, price, res, close, date in rows:
+        p_mkt = mkt[ref]
+        if s != season or p_mkt is None:
+            continue
+        if date != day:
+            day, day_stake = date, 0.0
+        p = blend(p_model, p_mkt, w)
+        pick = choose(p, price, min_edge)
+        if not pick:
+            continue
+        i, _ = pick
+        stake = stake_for(bank, p[i], price[i])
+        if day_stake + stake > MAX_EXPOSURE * bank:
+            continue
+        day_stake += stake
+        won = res == i
+        if close:
+            clv_sum += price[i] * close[i] - 1
+            clv_n += 1
+        flat += (price[i] - 1) if won else -1
+        bank += stake * (price[i] - 1) if won else -stake
+        staked += stake
+        n += 1
+        wins += won
+        peak = max(peak, bank)
+        max_dd = max(max_dd, (peak - bank) / peak)
+        curve.append(round(bank, 1))
     step = max(1, len(curve) // 150)
     return {"bets": n, "wins": wins, "staked": round(staked, 1),
+            "flat_roi": round(flat / n, 4) if n else 0,
+            "clv": round(clv_sum / clv_n, 4) if clv_n >= 20 else None,
             "profit": round(bank - START_BANK, 1),
             "roi": round((bank - START_BANK) / staked, 4) if staked else 0,
             "final_bank": round(bank, 1), "max_dd": round(max_dd, 4),
             "curve": curve[::step]}
 
 
+def select_config(matches):
+    best = None
+    cache = {}
+    for lr in GRID_LR:
+        cache[lr] = precompute(matches, lr)
+        for ref in GRID_REF:
+            for w in GRID_W:
+                for e in GRID_EDGE:
+                    v = simulate(cache[lr], VALID_SEASON, w, e, ref)
+                    if v["bets"] < MIN_VALID_BETS:
+                        continue
+                    score = v["clv"] if v["clv"] is not None else v["flat_roi"]
+                    if best is None or score > best[2]:
+                        best = (v, {"lr": lr, "w": w, "edge": e, "ref": ref}, score)
+    if best is None:
+        cfg = {"lr": GRID_LR[0], "w": GRID_W[-1], "edge": GRID_EDGE[-1], "ref": "avg"}
+        valid = simulate(cache[cfg["lr"]], VALID_SEASON, cfg["w"], cfg["edge"], cfg["ref"])
+    else:
+        valid, cfg, _ = best
+    test = simulate(cache[cfg["lr"]], TEST_SEASON, cfg["w"], cfg["edge"], cfg["ref"])
+    return cfg, valid, test
+
+
 # ---------- állapot ----------
+def fresh_state():
+    return {"model": MODEL_VERSION, "start_bank": START_BANK, "cash": START_BANK,
+            "open_bets": [], "settled": [], "history": [], "backtest": {}, "notes": []}
+
+
 def load_state():
     if os.path.exists(DATA_PATH):
         try:
             with open(DATA_PATH, encoding="utf-8") as f:
                 s = json.load(f)
-            for k, v in (("cash", START_BANK), ("open_bets", []), ("settled", []),
-                         ("history", []), ("backtest", {}), ("notes", [])):
+            if s.get("model") != MODEL_VERSION:
+                print("Új modellváltozat: az állapot újraindul.")
+                return fresh_state()
+            for k, v in fresh_state().items():
                 s.setdefault(k, v)
             return s
         except Exception as e:
             print("Állapot beolvasási hiba, újrakezdés:", e)
-    return {"start_bank": START_BANK, "cash": START_BANK, "open_bets": [],
-            "settled": [], "history": [], "backtest": {}, "notes": []}
+    return fresh_state()
 
 
 def save_state(state):
@@ -295,11 +439,45 @@ def fetch_odds(sport, key):
         return json.loads(r.read().decode("utf-8"))
 
 
-def place_new(state, model, key, now):
-    names = {lg: {t for (l, t) in model.tm if l == lg} for lg in LEAGUES}
+def event_odds(ev):
+    """Visszaadja az átlagos, a legjobb és a Pinnacle oddsokat (hazai, döntetlen, vendég)."""
+    prices = {0: [], 1: [], 2: []}
+    pin = None
+    for bk in ev.get("bookmakers", []):
+        if any(x in bk.get("key", "") for x in EXCLUDED_BOOKS):
+            continue
+        for mk in bk.get("markets", []):
+            if mk.get("key") != "h2h":
+                continue
+            got = {}
+            for o in mk.get("outcomes", []):
+                nm, pr = o.get("name"), o.get("price")
+                if not isinstance(pr, (int, float)) or pr <= 1:
+                    continue
+                if nm == ev["home_team"]:
+                    got[0] = pr
+                elif nm == ev["away_team"]:
+                    got[2] = pr
+                elif nm == "Draw":
+                    got[1] = pr
+            if len(got) == 3:
+                if bk.get("key") == "pinnacle":
+                    pin = [got[0], got[1], got[2]]
+                for i in range(3):
+                    prices[i].append(got[i])
+    if len(prices[0]) < 3:
+        return None, None, None
+    avg = [sum(prices[i]) / len(prices[i]) for i in range(3)]
+    best = [max(prices[i]) for i in range(3)]
+    return avg, best, pin
+
+
+def place_new(state, model, cfg, key, now):
+    names = {lg: {t for (l, t) in model.att if l == lg and model.games[(l, t)] > 0}
+             for lg in LEAGUES}
     known = {b["id"] for b in state["open_bets"] + state["settled"]}
-    labels = ["Hazai", "Döntetlen", "Vendég"]
     placed = 0
+    cands = []
     for league, sport in SPORTS.items():
         try:
             events = fetch_odds(sport, key)
@@ -319,46 +497,55 @@ def place_new(state, model, key, now):
                 miss = ev["home_team"] if not home else ev["away_team"]
                 state["notes"].append(f"Nem párosítható csapat: {miss} ({LEAGUES[league]})")
                 continue
-            best = {}
-            for bk in ev.get("bookmakers", []):
-                for mk in bk.get("markets", []):
-                    if mk.get("key") != "h2h":
-                        continue
-                    for o in mk.get("outcomes", []):
-                        nm, pr = o.get("name"), o.get("price")
-                        if nm == ev["home_team"]:
-                            i = 0
-                        elif nm == ev["away_team"]:
-                            i = 2
-                        elif nm == "Draw":
-                            i = 1
-                        else:
-                            continue
-                        if isinstance(pr, (int, float)) and pr > 1:
-                            best[i] = max(best.get(i, 0), pr)
-            if len(best) < 3:
+            avg, best, pin = event_odds(ev)
+            if not avg:
                 continue
-            odds = [best[0], best[1], best[2]]
-            probs = model.predict(league, home, away)
-            pick = choose(probs, odds) if probs else None
+            ref_odds = pin if cfg["ref"] == "pin" else avg
+            if not ref_odds:
+                continue
+            p_mkt = market_probs(ref_odds)
+            if cfg["w"] > 0:
+                p_model = model.predict(league, home, away)
+                if not p_model:
+                    continue
+                p = blend(p_model, p_mkt, cfg["w"])
+            else:
+                p = p_mkt
+            pick = choose(p, best, cfg["edge"])
             if not pick:
                 continue
             bid = f"{league}|{home}|{away}|{kick.strftime('%Y-%m-%d')}"
             if bid in known:
                 continue
             i, edge = pick
-            stake = stake_for(state["cash"], probs[i], odds[i])
-            if stake < 0.5:
-                continue
-            state["cash"] -= stake
-            state["open_bets"].append({
-                "id": bid, "date": kick.strftime("%Y-%m-%d"), "league": league,
-                "home": home, "away": away, "pick_idx": i, "pick": labels[i],
-                "odds": round(odds[i], 2), "prob": round(probs[i], 3),
-                "edge": round(edge, 3), "stake": round(stake, 2)})
+            cands.append((edge, bid, kick, league, home, away, i, best[i], p[i]))
             known.add(bid)
-            placed += 1
+    # a legerősebb lehetőségek előre, amíg a kitettségi plafon engedi
+    equity = state["cash"] + sum(b["stake"] for b in state["open_bets"])
+    exposure = sum(b["stake"] for b in state["open_bets"])
+    skipped = 0
+    for edge, bid, kick, league, home, away, i, price, prob in sorted(cands, reverse=True):
+        stake = round(stake_for(equity, prob, price), 2)
+        if stake < 0.5:
+            continue
+        if exposure + stake > MAX_EXPOSURE * equity:
+            skipped += 1
+            continue
+        exposure += stake
+        state["cash"] -= stake
+        state["open_bets"].append({
+            "id": bid, "date": kick.strftime("%Y-%m-%d"), "league": league,
+            "home": home, "away": away, "pick_idx": i, "pick": LABELS[i],
+            "odds": round(price, 2), "prob": round(prob, 3),
+            "edge": round(edge, 3), "stake": stake})
+        placed += 1
+    if skipped:
+        state["notes"].append(f"{skipped} további lehetőség kimaradt a 10%-os kitettségi plafon miatt.")
     print(f"Új virtuális fogadás: {placed}")
+
+
+def pct(x):
+    return f"{x * 100:+.1f}%"
 
 
 def main():
@@ -369,27 +556,52 @@ def main():
         return
     state = load_state()
     state["notes"] = []
-    state["backtest"] = backtest(matches)
-    model = Model()
+
+    cfg, valid, test = select_config(matches)
+    state["backtest"] = test
+    state["config"] = cfg
+    ref_name = "Pinnacle" if cfg["ref"] == "pin" else "irodák átlaga"
+    state["notes"].append(
+        f"Választott beállítás: mérce {ref_name}, saját modell súlya {int(cfg['w'] * 100)}%, "
+        f"min. előny {int(cfg['edge'] * 100)}%, tanulás {cfg['lr']}.")
+    for name, r in (("Kiválasztó szezon (2024/25)", valid), ("Ellenőrző szezon (2025/26)", test)):
+        clv = pct(r["clv"]) if r["clv"] is not None else "nincs adat"
+        state["notes"].append(f"{name}: {r['bets']} fogadás, ROI {pct(r['flat_roi'])} (fix téttel), "
+                              f"záróodds-előny (CLV) {clv}.")
+    good = test["clv"] if test["clv"] is not None else test["flat_roi"]
+    active = good >= MIN_TEST_CLV and test["bets"] >= 30
+    state["active"] = active
+    if active:
+        state["notes"].append("AKTÍV: az ellenőrző szezonban bizonyított előnye volt, ezért fogad. "
+                              "Ez sem garancia, figyeld az élő eredményt is.")
+    else:
+        state["notes"].append("PIHENŐ MÓD: az ellenőrző szezonban nem volt bizonyított előny, "
+                              "ezért nem köt új fogadást (így nem is veszít).")
+
+    model = Model(cfg["lr"])
     for m in matches:
-        model.update(m["league"], m["home"], m["away"], m["hg"], m["ag"])
+        model.update(m["league"], m["home"], m["away"], m["hg"], m["ag"], m["date"])
     settle(state, matches, now)
     key = os.environ.get("ODDS_API_KEY", "").strip()
-    if key:
-        place_new(state, model, key, now)
+    if key and active:
+        place_new(state, model, cfg, key, now)
+    elif not active:
+        pass
     else:
         state["notes"].append("Nincs ODDS_API_KEY megadva, élő fogadás nem történt.")
     state["notes"] = list(dict.fromkeys(state["notes"]))[:15]
-    equity = state["cash"] + sum(b["stake"] for b in state["open_bets"])
+
+    state["cash"] = round(state["cash"], 2)
+    equity = round(state["cash"] + sum(b["stake"] for b in state["open_bets"]), 2)
     state["updated"] = now.strftime("%Y-%m-%d %H:%M UTC")
     state["start_bank"] = START_BANK
-    state["cash"] = round(state["cash"], 2)
-    state["equity"] = round(equity, 2)
-    state["history"].append({"t": now.strftime("%m-%d %H:%M"), "equity": round(equity, 2)})
+    state["equity"] = equity
+    state["history"].append({"t": now.strftime("%m-%d %H:%M"), "equity": equity})
     state["history"] = state["history"][-1500:]
     save_state(state)
     print(f"Kész. Érték: {equity:.2f}, nyitott: {len(state['open_bets'])}, "
           f"lezárt: {len(state['settled'])}")
+    print("Beállítás:", cfg, "| kiválasztó:", valid["flat_roi"], "| ellenőrző:", test["flat_roi"])
 
 
 if __name__ == "__main__":
