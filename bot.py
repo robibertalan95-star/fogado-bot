@@ -728,6 +728,8 @@ def finish(state, bet, res, score):
             state["cash"] += bet["stake"] * bet["odds"]
     bet.update({"result": result, "profit": round(profit, 2), "score": score})
     state["settled"].append(bet)
+    if bet.get("tip_sent"):
+        state.setdefault("_done", []).append(bet)
 
 
 def settle_bet(state, b, hs, as_):
@@ -866,6 +868,14 @@ def tip_text(b):
             f"👉 <a href=\"{TIPPMIX_URL}\">TippmixPro megnyitása</a>")
 
 
+def result_text(b):
+    tip = b.get("tip") or tip_label(b["sport"], b.get("mk", "h2h"), b["pick"], b.get("point"), b["home"], b["away"])
+    icon = {"nyert": "✅", "vesztett": "❌"}.get(b["result"], "↩️")
+    return (f"{icon} <b>Eredmény: {h(b['result'].upper())}</b>\n"
+            f"{h(b['home'])} – {h(b['away'])}: <b>{h(b.get('score') or '-')}</b>\n"
+            f"Tipp volt: {h(tip)} (min. odds {b['tip_odds']:.2f})")
+
+
 def tip_stats(state):
     bets = [b for b in state["open_bets"] + state["settled"] if b.get("tip_sent")]
     measured = [b for b in bets if b.get("p_close")]
@@ -888,6 +898,7 @@ def tip_stats(state):
 def telegram(state, now):
     token = os.environ.get("TELEGRAM_TOKEN", "").strip()
     new = state.pop("_new", [])
+    done = state.pop("_done", [])
     st = tip_stats(state)
     state["tips"] = st
     if not token:
@@ -900,6 +911,8 @@ def telegram(state, now):
         if tg_send(state, token, chat, tip_text(b)):
             b["tip_sent"] = True
             sent += 1
+    for b in done:
+        tg_send(state, token, chat, result_text(b))
     st = tip_stats(state)
     state["tips"] = st
     if sent:
@@ -980,7 +993,8 @@ def main():
         # 3) eredmények a nem foci (vagy nem párosítható) fogadásokhoz
         due = sorted({b["sport"] for b in state["open_bets"]
                       if parse_iso(b["commence"]) and parse_iso(b["commence"]) < now - timedelta(hours=4)
-                      and (b["sport"] not in SOCCER or parse_iso(b["commence"]) < now - timedelta(days=2))})
+                      and (b["sport"] not in SOCCER or b.get("tip_sent")
+                           or parse_iso(b["commence"]) < now - timedelta(days=2))})
         for sport in due:
             if spent + 2 > budget:
                 break
