@@ -26,7 +26,7 @@ kér oddsot, ahol 48 órán belül van meccs. Egy ligát 6 órán belül nem ké
 kivéve, ha hamarosan meccs kezdődik. A más sportok csak a foci után jönnek.
 
 BIZTONSÁG (szándékosan szigorúbb, mint az 5. változat):
-  - odds csak 1.50 és 2.50 között (alacsony odds: kicsi az előny, magas: nagy a szórás)
+  - odds csak 1.50 és 3.00 között (alacsony odds: kicsi az előny, magas: nagy a szórás)
   - min. 3% előny, de 12% fölött gyanús (elavult odds), kihagyja
   - fogadásonként max. a keret 1%-a, egyszerre max. 10% nyitott
   - meccsenként csak EGY fogadás (nem halmoz kockázatot egy meccsre)
@@ -53,7 +53,7 @@ from datetime import datetime, timedelta, timezone
 MODEL_VERSION = 9
 START_BANK = 1000.0
 MIN_ODDS = 1.50           # ennél kisebb oddsra nem fogad
-MAX_ODDS = 2.50           # ennél nagyobb oddsra nem fogad (a szabály 3.0, ez szigorúbb)
+MAX_ODDS = 3.00           # ennél nagyobb oddsra nem fogad (a szabály: max. 3.0)
 MIN_EDGE = 0.03           # min. 3% előny a Pinnacle-ből számolt valós eséllyel szemben
 MAX_EDGE = 0.12           # ennél nagyobb "előny" gyanús (elavult odds), kihagyja
 KELLY_FRACTION = 0.25
