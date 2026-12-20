@@ -113,6 +113,18 @@ GO_LIVE_MIN_CLV = 0.01    # átállás: ennyi átlagos CLV kell (a minimum oddsr
 SUMMARY_HOUR_UTC = 19     # napi összefoglaló a 19:00 UTC-s futásnál
 TIPPMIX_URL = "https://www.tippmixpro.hu/"   # a tippekben szereplő link
 CLOSE_KEEP_DAYS = 3       # záró valós oddsok: ennyi napig látszanak az oldalon
+# ÁRNYÉKBOT: más szabályokkal csendben "tippel" ugyanazokra a meccsekre, és méri a CLV-t.
+# Nem küld Telegram-tippet, nem fogad, nem kér plusz oddsot (a már letöltött adatokat nézi),
+# és nem keveredik a fő bot statisztikáival. A CLV a minimum oddsra számolva, mint a tippeknél.
+SHADOW = [
+    {"id": "alap", "name": "Mostani szabály (viszonyítás)"},
+    {"id": "hazai", "name": "Csak hazai győzelem (1X2)", "mks": ["h2h"], "side": "home"},
+    {"id": "eselyes", "name": "Csak esélyes (odds 1.50–2.00)", "max_odds": 2.00},
+    {"id": "kis_elony", "name": "Kisebb előny (2%-tól)", "min_edge": 0.02},
+    {"id": "nagy_elony", "name": "Nagyobb előny (5%-tól)", "min_edge": 0.05},
+]
+SHADOW_MIN_N = 10         # ennyi mért tipp alatt az összefoglaló nem nevez meg "legjobbat"
+SHADOW_MAX_OPEN = 400     # biztonsági plafon a nyitott árnyéktippekre (data.json mérete)
 # ---------------------------------------------
 
 FD_URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
@@ -660,6 +672,8 @@ def process_events(state, sport, events, now, cands, mks):
             k = okey(bet.get("mk", "h2h"), bet["pick"], bet.get("point"))
             if k in fp:
                 record_clv(state, bet, fp[k])
+        # árnyékbot: ugyanazokból az adatokból, plusz lekérés nélkül
+        shadow_event(state, sport, ev, kick, now, fp, info, best)
         # meccsenként csak egy fogadás
         if bet or not (now < kick < now + timedelta(hours=LOOKAHEAD_HOURS)):
             continue
@@ -675,6 +689,106 @@ def process_events(state, sport, events, now, cands, mks):
                 pick = (edge, info[k], price, book, p)
         if pick:
             cands.append((pick, sport, ev, kick))
+
+
+# ---------- árnyékbot ----------
+def shadow_state(state):
+    sh = state.setdefault("shadow", {})
+    sh.setdefault("open", [])
+    sh.setdefault("stats", {})
+    return sh
+
+
+def shadow_event(state, sport, ev, kick, now, fp, info, best):
+    """Frissíti a meglévő árnyéktippek záró esélyét, és stratégiánként legfeljebb egy
+    új árnyéktippet rögzít a meccsre. Semmit nem küld és nem fogad."""
+    sh = shadow_state(state)
+    eid = ev.get("id")
+    mine = {}
+    for t in sh["open"]:
+        if t["event"] == eid:
+            mine[t["sid"]] = t
+            if kick > now:
+                k = okey(t["mk"], t["pick"], t["point"])
+                if k in fp:
+                    t["p_close"] = round(fp[k], 4)
+    if not (now < kick < now + timedelta(hours=LOOKAHEAD_HOURS)):
+        return
+    home = ev.get("home_team", "")
+    for st in SHADOW:
+        if st["id"] in mine or len(sh["open"]) >= SHADOW_MAX_OPEN:
+            continue
+        lo, hi = st.get("min_odds", MIN_ODDS), st.get("max_odds", MAX_ODDS)
+        e_lo, e_hi = st.get("min_edge", MIN_EDGE), st.get("max_edge", MAX_EDGE)
+        pick = None
+        for k, p in fp.items():
+            if k not in best:
+                continue
+            mk, side, point = info[k]
+            if st.get("mks") and mk not in st["mks"]:
+                continue
+            if st.get("side") == "home" and side != home:
+                continue
+            price = best[k][0]
+            if not (lo <= price <= hi):
+                continue
+            edge = price * p - 1
+            if e_lo <= edge <= e_hi and (pick is None or edge > pick[0]):
+                pick = (edge, mk, side, point, price, p)
+        if not pick:
+            continue
+        edge, mk, side, point, price, p = pick
+        sh["open"].append({"sid": st["id"], "event": eid, "sport": sport, "mk": mk,
+                           "pick": side, "point": point,
+                           "commence": kick.strftime("%Y-%m-%dT%H:%MZ"),
+                           "odds": round(price, 2), "min_odds": round((1 + e_lo) / p, 2),
+                           "p_open": round(p, 4), "p_close": None})
+
+
+def shadow_close(state, now):
+    """A már elkezdődött meccsek árnyéktippjeit beszámítja (CLV), majd törli őket,
+    és elkészíti a weboldalnak szóló összesítést."""
+    sh = shadow_state(state)
+    still = []
+    for t in sh["open"]:
+        kick = parse_iso(t["commence"])
+        if kick and kick > now:
+            still.append(t)
+            continue
+        s = sh["stats"].setdefault(t["sid"], {"n": 0, "clv": 0.0, "clv_mkt": 0.0, "lost": 0})
+        if t.get("p_close"):
+            s["n"] += 1
+            s["clv"] += t["min_odds"] * t["p_close"] - 1
+            s["clv_mkt"] += t["odds"] * t["p_close"] - 1
+        else:
+            s["lost"] += 1   # a kezdés előtt nem volt második mérés, nem értékelhető
+    sh["open"] = still
+    rows = []
+    for st in SHADOW:
+        s = sh["stats"].setdefault(st["id"], {"n": 0, "clv": 0.0, "clv_mkt": 0.0, "lost": 0})
+        s["clv"], s["clv_mkt"] = round(s["clv"], 4), round(s["clv_mkt"], 4)
+        n = s["n"]
+        rows.append({"id": st["id"], "name": st["name"], "n": n,
+                     "clv": round(s["clv"] / n, 4) if n else None,
+                     "clv_mkt": round(s["clv_mkt"] / n, 4) if n else None,
+                     "open": sum(1 for t in still if t["sid"] == st["id"]), "lost": s["lost"]})
+    sh["summary"] = rows
+
+
+def shadow_line(state):
+    """Egyetlen sor a napi összefoglalóhoz."""
+    rows = state.get("shadow", {}).get("summary") or []
+    if not rows:
+        return ""
+    base = next((r for r in rows if r["id"] == "alap"), None)
+    ready = [r for r in rows if r["id"] != "alap" and r["n"] >= SHADOW_MIN_N]
+    if not ready:
+        return f"🕶 Árnyékteszt (nem tipp): még gyűjt ({sum(r['n'] for r in rows)} mért)"
+    top = max(ready, key=lambda r: r["clv"])
+    txt = f"🕶 Árnyékteszt (nem tipp): legjobb: {top['name']} {top['clv'] * 100:+.1f}% ({top['n']})"
+    if base and base["n"]:
+        txt += f" · mostani: {base['clv'] * 100:+.1f}% ({base['n']})"
+    return txt
 
 
 def place(state, cands):
@@ -937,6 +1051,7 @@ def telegram(state, now):
                 f"Átlagos CLV: {clv} ({st['measured']} mért)\n"
                 + (f"Piaconként: {h(per)}\n" if per else "")
                 + f"Átállás valódi pénzre: {status}"
+                + (f"\n{h(shadow_line(state))}" if shadow_line(state) else "")
                 + (f"\n{url}" if url else ""))
 
 
@@ -1084,6 +1199,7 @@ def main():
 
     void_old(state, now)
     update_statuses(state)
+    shadow_close(state, now)
     telegram(state, now)
     state.pop("_value", None)
     state["settled"] = state["settled"][-1000:]
