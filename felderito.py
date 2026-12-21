@@ -3,7 +3,7 @@ OddsPapi felderítő, 2. kör: egyszer kell lefuttatni (Actions -> "OddsPapi fel
 Megnézi, hogy az ingyenes csomag adja-e a Pinnacle-oddsokat, mely sportokban és
 bajnokságokban van most sok meccs, milyen piacok jönnek, és milyen formában.
 Az eredményt a felderites.txt fájlba írja. A kulcsot sehova nem írja ki.
-Kb. 15 lekérést használ a havi 250-es keretből.
+Kb. 8 lekérést használ a havi 250-es keretből.
 """
 import json
 import os
@@ -109,52 +109,65 @@ def show_odds(title, tids, book):
 
 
 def main():
-    log("OddsPapi felderítés, 2. kör", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+    log("OddsPapi felderítés, 3. kör", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     if not KEY:
         log("HIBA: nincs ODDSPAPI_KEY titok beállítva a GitHubon.")
         return
 
-    section("1. Elérhető irodák a csomagban")
-    st, acc = get("/account")
-    log("állapot:", st)
-    books = []
-    if isinstance(acc, dict):
-        for sub in acc.get("subscriptions") or []:
-            if sub.get("is_active"):
-                books = sorted((sub.get("bookmakers") or {}).keys())
-        log("irodák száma:", len(books))
-        log("pinnacle benne van:", any(b.startswith("pinnacle") for b in books),
-            "|", [b for b in books if b.startswith("pinnacle")])
-        log("ismert nagy irodák:", [b for b in books if b.split(".")[0] in SOFT_BOOKS])
-        log("teljes lista:", ", ".join(books))
-    else:
-        log(acc)
-
-    section("2. Piacok leírása")
+    section("1. Fő piacok sportonként (1X2 / győztes / gólszám, teljes meccs)")
     st, mk = get("/markets")
     log("állapot:", st)
     if isinstance(mk, list):
-        log("piacok száma:", len(mk), "| kulcsok:", list(mk[0].keys())[:15] if mk else "-")
-        shown = 0
+        size = len(json.dumps(mk))
+        log("teljes lista mérete (bájt):", size)
+        main_types = Counter()
+        keep = []
         for m in mk:
-            txt = json.dumps(m, ensure_ascii=False)
-            if shown < 40 and any(w in txt.lower() for w in ("1x2", "moneyline", "winner", "total", "both")):
-                log(" ", txt[:220])
-                shown += 1
+            if m.get("playerProp") or m.get("sportId") not in SPORTS:
+                continue
+            main_types[(m.get("sportId"), m.get("marketType"), m.get("period"))] += 1
+            if m.get("marketType") in ("1x2", "moneyline", "totals", "spreads") and \
+                    m.get("period") in ("fulltime", "result", "fulltimeot", "match", None):
+                keep.append(m)
+        log("kiválasztott fő piacok:", len(keep), "| tömörítve kb. bájt:",
+            len(json.dumps({m["marketId"]: [m["sportId"], m["marketType"], m["handicap"], m["period"]] for m in keep})))
+        log("sport / piactípus / időszak (első 60):", main_types.most_common(60))
+        per = Counter()
+        for m in keep:
+            key = (m.get("sportId"), m.get("marketType"), m.get("period"))
+            if per[key] < 3:
+                log(" ", json.dumps(m, ensure_ascii=False)[:330])
+            per[key] += 1
     else:
         log(str(mk)[:400])
 
-    busy = {}
-    for sid, name in SPORTS.items():
-        section(f"3. {name} (sportId {sid}): bajnokságok, ahol most van meccs")
-        busy[sid] = busy_tournaments(sid)
+    section("2. Csapatnevek (kosárlabda)")
+    st, pa = get("/participants", sportId=11)
+    log("állapot:", st, "| típus:", type(pa).__name__, "| méret (bájt):", len(json.dumps(pa)) if not isinstance(pa, str) else 0)
+    if isinstance(pa, dict):
+        log("példák:", list(pa.items())[:5])
+    elif isinstance(pa, list):
+        log("példák:", pa[:3])
 
-    soft = next((b for b in books if b.split(".")[0] in SOFT_BOOKS), "unibet")
-    for sid, name in SPORTS.items():
-        tids = [t.get("tournamentId") for t in busy.get(sid, [])[:5]]
-        show_odds(f"4. {name}", tids, "pinnacle")
-        if sid == 10:
-            show_odds(f"4. {name}", tids, soft)
+    groups = [("Kosárlabda", [648, 132, 138, 1189, 48539]),
+              ("Foci (nagy ligák)", [17, 8, 23, 35, 34]),
+              ("Jégkorong", [234, 128, 267, 30398, 14361])]
+    for title, tids in groups:
+        for book in ("pinnacle", "bet365"):
+            odds = show_odds(title, tids, book)
+            if odds:
+                fx = odds[0]
+                b = next(iter((fx.get("bookmakerOdds") or {}).values()), {})
+                log("iroda-mezők:", {k: (str(v)[:120] if k != "markets" else "...") for k, v in b.items()})
+                mks = b.get("markets") or {}
+                if mks:
+                    m0 = next(iter(mks.values()))
+                    o0 = next(iter((m0.get("outcomes") or {}).values()), {})
+                    log("egy ár teljes adata:", json.dumps(o0, ensure_ascii=False)[:500])
+                starts = sorted(f.get("startTime", "") for f in odds)
+                log("kezdések:", starts[0], "...", starts[-1])
+            if title.startswith("Jég") and book == "pinnacle" and not odds:
+                break
 
     section("Kész")
     log("felhasznált hívás:", CALLS[0])
