@@ -1,109 +1,167 @@
-OddsPapi felderítés 2026-12-17 18:11 UTC
+OddsPapi felderítés, 2. kör 2026-12-21 08:28 UTC
 
-======== 1. Fiók / csomag ========
-állapot: 200 | fejlécek: {}
-{"api_key": "***", "created_at": "2026-12-17T17:55:57.744216+00:00", "language_code": "en", "language_name": "English", "email": "robibertalan95@gmail.com", "email_verified": true, "current_subscription_id": "4b47ee5c-662a-43be-8f22-b1611c6d517f", "customer_segment": "user", "subscriptions": [{"subscription_id": "4b47ee5c-662a-43be-8f22-b1611c6d517f", "currency": "USD", "price": null, "valid_from": "2026-12-17T17:55:57.744216+00:00", "valid_until": null, "auto_renew": false, "is_active": true, "created_at": "2026-12-17T17:55:57.744216+00:00", "bookmakers": {"betnacional": {"has_live_odds": false, "has_player_props": true}, "betano.mx": {"has_live_odds": false, "has_player_props": true}, "gamebookers": {"has_live_odds": false, "has_player_props": true}, "blaze.bet.br": {"has_live_odds": false, "has_player_props": true}, "888sport.es": {"has_live_odds": false, "has_player_props": true}, "admiralbet.ba": {"has_live_odds": false, "has_player_props": true}, "bet365.de": {"has_live_odds": false, "has_player_props": true}, "betsson.it": {"has_live_odds": false, "has_player_props": true}, "7bet.co.uk": {"has_live_odds": false, "has_player_props": true}, "unibet": {"has_live_odds": false, "has_player_props": true}, "spelet.lv": {"has_live_odds": false, "has_player_props": true}, "betnation.nl": {"has_live_odds": false, "has_player_props": true}, "pokerstars.es": {"has_live_odds": false, "has_player_props": true}, "superbet.rs": {"has_live_odds": false,
-
-======== 2. Sportok ========
+======== 1. Elérhető irodák a csomagban ========
 állapot: 200
-  10 - Soccer
-  11 - Basketball
-  12 - Tennis
-  14 - American Football
-  15 - Ice Hockey
-  25 - Table Tennis
-  32 - Field hockey
-  35 - Basketball 3x3
-  36 - Beach Soccer
-  43 - Rink Hockey
-  44 - Soccer Specials
-  45 - Gaelic Football
-  54 - eSoccer
-  55 - eBasketball
+irodák száma: 366
+pinnacle benne van: True | ['pinnacle', 'pinnacle+30']
+ismert nagy irodák: ['1xbet', 'bet365', 'bet365.bet.ar', 'bet365.bet.br', 'bet365.de', 'bet365.es', 'bet365.fr', 'bet365.gr', 'bet365.it', 'bet365.nl', 'betano', 'betano.bet.br', 'betano.bg', 'betano.ca', 'betano.cz', 'betano.de', 'betano.dk', 'betano.mx', 'betano.pe', 'betano.pt', 'betano.ro', 'betway', 'betway.de', 'betway.es', 'unibet', 'unibet.be', 'unibet.com.au', 'unibet.dk', 'unibet.fr', 'unibet.ie', 'unibet.nl', 'unibet.se', 'williamhill']
+teljes lista: 18bet, 198bet, 1red, 1xbet, 1xbit, 20bet, 22bet, 31bet, 3et, 4casters, 500.casino, 7bet.co.uk, 7bet.lt, 888sport, 888sport.ca, 888sport.de, 888sport.dk, 888sport.es, 888sport.it, 888sport.ro, aceshigh.ag, admiralbet.ba, admiralbet.it, admiralbet.me, admiralbet.rs, afb88, allbritishcasino, alphawin, anybet365, apuestatotal, asports.bet, atg.se, balkanbet.rs, ballybet, bcgame, bet3000, bet365, bet365-nj, bet365.bet.ar, bet365.bet.br, bet365.de, bet365.es, bet365.fr, bet365.gr, bet365.it, bet365.nl, bet487, bet99, betamapola, betano, betano.bet.br, betano.bg, betano.ca, betano.cz, betano.de, betano.dk, betano.mx, betano.pe, betano.pt, betano.ro, betboo.bet.br, betcenter.be, betcity.nl, betcris, betdex, betdsi, betfair-ex, betfair.es, betfair.it, betfirst.be, betflag.it, betfred, betfury, betify, betika, betinia.dk, betmgm, betmgm.bet.br, betmgm.co.uk, betnacional, betnation.nl, betonline.ag, betonred, betparx, betpawa.cm, betplay, betplay.io, betrivers, betsafe, betsson, betsson.it, betuk, betus, betwar, betway, betway.de, betway.es, betwhale.ag, betwinner, bfb247, bingoal.be, blaze, blaze.bet.br, bluechip, bodog.eu, bolsadeaposta-spb, bookmaker.eu, borgata, bovada.lv, boylesports, bpremium, brazino777.bet.br, buckeye, bwin, bwin.be, bwin.de, bwin.dk, bwin.es, bwin.fr, bwin.pt, caesars, campobet.dk, casapariurilor.ro, cashpoint, cashpoint.dk, casumo, circasports, cloudbet, cmd368, codere.es, coolbet, coolzino, coral, crypto.com, cryptoleo, dafabet, desertdiamond, draftkings, draftkings-predictions, duel, duelbits, efortuna.pl, efortuna.ro, eplay24.it, espnbet, esportivabet, estrelabet, estrelabet.bet.br, eurobet.it, expekt.dk, expekt.se, fair999-ex, fairpari, fanatics, fanaticsmarkets, fanduel, fbsports, fdj, feelingbet.fr, fezbet, fliff, fonbet, fortunejack, fourwinds, freshbet, fun88.co.uk, gamdom, gamebookers, gemini, genybet.fr, goldbet.it, goldenbet, goldenpalacesports.be, goldenpark.es, greatwin, grosvenor, hardrockbet, hth, iddaa, inbet, indibet, inkabet, interwetten, ivibet, jackbit, jacks.nl, jazzsports, justbet, kaiyun, kalshi, kto, kto.bet.br, ladbrokes, ladbrokes.de, leovegas, leovegas.dk, leovegas.es, leovegas.it, leovegas.uk, leyusports, librabet, limitless-ex, livescorebet, lottoland, lottomatica.it, lowvig.ag, mansion88, marathonbet, matchbook, maxbet.ro, maxbet.rs, megadice, megapari, melbet, merkurbets, merkurxtip.cz, midnite, mozzartbet, mrbit.ro, mrgreen, mrgreen.dk, mrjack.bet, msport, mybookie.ag, myriad, mystake, n1bet, napoleonsports.be, neds.com.au, netbet, netbet.co.uk, netbet.fr, netbet.it, nextbet, ninecasino, nordicbet, novig.us, oddset, odibets, oktagonbet, ole777, opticodds, orbitx, overtime.io, paddypower, paf, paf.es, pagbet, pamestoixima.gr, paradisewager, partycasino, partypoker, pb77, pin88, pinnacle, pinnacle+30, piwi247-ex, piwi247-spb, pixbet, planetwin365.it, playnow, pmu, pointsbet.com.au, pokerstars, pokerstars.es, pokerstars.fr, pokerstars.it, pokerstars.ro, pokerstars.uk, polymarket, polymarket.us, powbet, powerplay, prizepicks, prolineplus, prophetx, ps3838, punter.io, quickwin, quigioco.it, rabona, rainbet, rajbets, razed, rebet.app, robinhood, rollbit, rolletto, roobet, rooster.bet, rushbet.co, sabasports, sbobet, scooore.be, sesamesport.bg, sharp.ag, sharpbet, sharpxch, singbet, singbet-b, singbet-c, sisal.it, skybet, snai.it, soccerbet.rs, solabet, spelet.lv, sportaza, sportingbet, sportingbet.bet.br, sportingbet.co.za, sports411.ag, sportsbetting.ag, sportsinteraction, sportuna, sportwetten.de, sportybet, stake, stake.bet.br, starcasino.be, stoiximan, sugarhouse, sunbet.co.za, superbet, superbet.bet.br, superbet.pl, superbet.ro, superbet.rs, svenskaspel, sx.bet, tab.com.au, tabtouch, thescore, thunderpick.io, tigergaming, tipico, tiptorro, tonybet, topodds, toto.nl, unibet, unibet.be, unibet.com.au, unibet.dk, unibet.fr, unibet.ie, unibet.nl, unibet.se, vave, velobet, vertex, virginbet, vistabet, wazamba, wettarena, williamhill, williamhill-nj, winamax.de, winamax.es, winamax.fr, winbet.bg, winbet.ro, winpot.mx, xbet.ag, yesplay, zebet.fr
 
-======== 3. Foci bajnokságok (az első 60, ahol van közelgő meccs) ========
+======== 2. Piacok leírása ========
 állapot: 200
-  7 | International Clubs - UEFA Champions League | közelgő: 0 36
-  8 | Spain - LaLiga | közelgő: 1 227
-  9 | Belgium - Challenger Pro League | közelgő: 2 118
-  17 | England - Premier League | közelgő: 0 240
-  18 | England - Championship | közelgő: 1 311
-  19 | England - FA Cup | közelgő: 0 63
-  20 | Norway - Eliteserien | közelgő: 0 8
-  21 | England - EFL Cup | közelgő: 0 8
-  23 | Italy - Serie A | közelgő: 1 239
-  24 | England - League One | közelgő: 0 342
-  25 | England - League Two | közelgő: 0 339
-  29 | Norway - NM Cup | közelgő: 0 2
-  34 | France - Ligue 1 | közelgő: 1 192
-  35 | Germany - Bundesliga | közelgő: 1 197
-  36 | Scotland - Premiership | közelgő: 0 97
-  37 | Netherlands - Eredivisie | közelgő: 0 171
-  38 | Belgium - Pro League | közelgő: 1 188
-  39 | Denmark - Superliga | közelgő: 0 30
-  42 | Germany Amateur - Regionalliga North | közelgő: 1 120
-  44 | Germany - 2. Bundesliga | közelgő: 2 178
-  45 | Austria - Bundesliga | közelgő: 1 41
-  47 | Denmark - 1. Division | közelgő: 0 30
-  52 | Turkiye - Super Lig | közelgő: 1 179
-  53 | Italy - Serie B | közelgő: 0 220
-  54 | Spain - LaLiga 2 | közelgő: 1 274
-  65 | Denmark - 2nd Division | közelgő: 0 36
-  76 | Denmark - DBU Pokalen | közelgő: 0 4
-  80 | Sweden - Svenska Cup | közelgő: 0 48
-  91 | Russia - Russian Cup | közelgő: 0 12
-  96 | Turkiye - Turkiye Kupasi | közelgő: 0 16
-  97 | Turkiye Amateur - 2. Lig | közelgő: 0 323
-  98 | Turkiye - 1. Lig | közelgő: 1 210
-  101 | Japan - J.League Cup | közelgő: 0 4
-  131 | Netherlands - Eerste Divisie | közelgő: 10 192
-  135 | Austria - 2. Liga | közelgő: 4 116
-  136 | Australia - A-League | közelgő: 0 121
-  142 | Germany Amateur - Oberliga Baden-Wurttemberg | közelgő: 0 136
-  145 | Germany Amateur - Oberliga NOFV North | közelgő: 1 135
-  146 | Germany Amateur - Oberliga Westfalen | közelgő: 2 160
-  150 | Germany Amateur - Oberliga NOFV South | közelgő: 1 126
-  152 | Romania - Superliga | közelgő: 1 95
-  154 | Montenegro - 1. CFL | közelgő: 0 1
-  155 | Argentina - Primera LPF | közelgő: 0 1
-  166 | Austria Amateur - Regionalliga Ost | közelgő: 0 120
-  167 | Austria Amateur - Regionalliga West | közelgő: 0 104
-  170 | Croatia - HNL | közelgő: 0 100
-  171 | Cyprus - 1st Division | közelgő: 0 91
-  172 | Czechia - 1. Liga | közelgő: 0 104
-  173 | England - National League | közelgő: 0 296
-  174 | England Amateur - National League South | közelgő: 0 311
-  176 | England Amateur - National League North | közelgő: 0 305
-  182 | France - Ligue 2 | közelgő: 5 175
-  183 | France - Ligue 3 | közelgő: 0 179
-  184 | Germany Amateur - Hessenliga | közelgő: 0 120
-  185 | Greece - Super League | közelgő: 0 93
-  186 | Greece - Super League 2 | közelgő: 0 128
-  187 | Hungary - NB I | közelgő: 0 102
-  196 | Japan - J1 League | közelgő: 0 203
-  199 | North Macedonia - 1. MFL | közelgő: 1 4
-  200 | Northern Ireland - Premiership | közelgő: 1 82
-összes foci bajnokság: 2013 | közelgő meccses: 519
+piacok száma: 74475 | kulcsok: ['marketId', 'marketLength', 'marketName', 'playerProp', 'sportId', 'handicap', 'period', 'marketType', 'statType', 'outcomes']
+  {"marketId": 101, "marketLength": 3, "marketName": "Full Time Result", "playerProp": false, "sportId": 10, "handicap": 0.0, "period": "fulltime", "marketType": "1x2", "statType": "score", "outcomes": [{"outcomeId": 101, 
+  {"marketId": 104, "marketLength": 2, "marketName": "Both Teams To Score", "playerProp": false, "sportId": 10, "handicap": 0.0, "period": "fulltime", "marketType": "bothteamsscore", "statType": "score", "outcomes": [{"out
+  {"marketId": 106, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 0.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId"
+  {"marketId": 108, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 1.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId"
+  {"marketId": 1010, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 2.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId
+  {"marketId": 1012, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 3.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId
+  {"marketId": 1014, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 4.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId
+  {"marketId": 1016, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 5.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId
+  {"marketId": 1018, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 6.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId
+  {"marketId": 1020, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 7.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId
+  {"marketId": 1022, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 8.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId
+  {"marketId": 10158, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 0.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10160, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 0.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10162, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 1.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10164, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 1.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10166, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 1.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10168, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 2.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10170, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 2.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10172, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 2.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10174, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 3.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10176, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 3.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10178, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 3.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10180, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 4.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10182, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 4.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10184, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 4.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10186, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 5.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10188, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 5.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10190, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 5.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10192, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 6.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10194, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 6.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10196, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 6.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10198, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 7.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10200, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 7.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10202, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 7.75, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10204, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 8.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeI
+  {"marketId": 10206, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 8.25, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcome
+  {"marketId": 10208, "marketLength": 3, "marketName": "First Half Result", "playerProp": false, "sportId": 10, "handicap": 0.0, "period": "p1", "marketType": "1x2", "statType": "score", "outcomes": [{"outcomeId": 10208, "
+  {"marketId": 10211, "marketLength": 3, "marketName": "Second Half Result", "playerProp": false, "sportId": 10, "handicap": 0.0, "period": "p2", "marketType": "1x2", "statType": "score", "outcomes": [{"outcomeId": 10211, 
+  {"marketId": 10224, "marketLength": 2, "marketName": "Over Under Team 1", "playerProp": false, "sportId": 10, "handicap": 0.5, "period": "fulltime", "marketType": "teamtotals-team1", "statType": "score", "outcomes": [{"o
+  {"marketId": 10226, "marketLength": 2, "marketName": "Over Under Team 1", "playerProp": false, "sportId": 10, "handicap": 1.5, "period": "fulltime", "marketType": "teamtotals-team1", "statType": "score", "outcomes": [{"o
 
-======== 4. Oddsok: Premier League, tippmixpro ========
-állapot: 403 | fejlécek: {}
-{"error":{"message":"Restricted bookmaker(s).","code":"RESTRICTED_ACCESS","details":"Restricted bookmakers: tippmixpro. You do not have access to these bookmakers."}}
+======== 3. Foci (sportId 10): bajnokságok, ahol most van meccs ========
+állapot: 200 | bajnokság: 2016 | ahol van közelgő meccs: 71 | közelgő meccs összesen: 143
+első kulcsok: ['tournamentId', 'tournamentSlug', 'tournamentName', 'categorySlug', 'categoryName', 'futureFixtures', 'upcomingFixtures', 'liveFixtures']
+  335 | France - Coupe de France | közelgő: 9 | jövőbeli: 54
+  131 | Netherlands - Eerste Divisie | közelgő: 8 | jövőbeli: 182
+  254 | Wales - Cymru Premier | közelgő: 7 | jövőbeli: 82
+  1103 | Germany Amateur - Oberliga Niederrhein | közelgő: 7 | jövőbeli: 156
+  29242 | Wales - Cymru Championship South | közelgő: 7 | jövőbeli: 103
+  1129 | England Amateur - U21 Premier League 2 | közelgő: 5 | jövőbeli: 184
+  19252 | Trinidad and Tobago - TT Premier League | közelgő: 5 | jövőbeli: 0
+  40817 | Mali - Ligue 1 | közelgő: 5 | jövőbeli: 3
+  216 | Switzerland - Challenge League | közelgő: 4 | jövőbeli: 1
+  29244 | Wales - Cymru Championship, North | közelgő: 4 | jövőbeli: 102
 
-======== 4. Oddsok: Premier League, pinnacle ========
-állapot: 429 | fejlécek: {}
-{"error":{"message":"You are being rate limited. Please wait before making more requests to this endpoint.","code":"RATE_LIMITED","details":"Please wait 0.37 seconds before making another request to /v4/odds-by-tournaments.","retryAfter":"0.37 seconds","retryMs":372}}
+======== 3. Kosárlabda (sportId 11): bajnokságok, ahol most van meccs ========
+állapot: 200 | bajnokság: 623 | ahol van közelgő meccs: 54 | közelgő meccs összesen: 234
+első kulcsok: ['tournamentId', 'tournamentSlug', 'tournamentName', 'categorySlug', 'categoryName', 'futureFixtures', 'upcomingFixtures', 'liveFixtures']
+  648 | USA - NCAA, Regular Season | közelgő: 78 | jövőbeli: 718
+  21384 | USA - NCAA Women, Regular Season | közelgő: 25 | jövőbeli: 457
+  132 | USA - NBA | közelgő: 12 | jövőbeli: 820
+  48539 | France - Nationale 1 | közelgő: 11 | jövőbeli: 116
+  1189 | France - LNB Elite 2 | közelgő: 10 | jövőbeli: 258
+  138 | International - Euroleague | közelgő: 6 | jövőbeli: 201
+  1482 | Czechia - 1. Liga | közelgő: 6 | jövőbeli: 45
+  277 | Sweden - SBL | közelgő: 4 | jövőbeli: 94
+  1562 | Brazil - NBB | közelgő: 4 | jövőbeli: 185
+  1680 | Argentina - LNB | közelgő: 4 | jövőbeli: 47
 
-======== 5. Meccsek névvel (fixtures) ========
+======== 3. Tenisz (sportId 12): bajnokságok, ahol most van meccs ========
+állapot: 200 | bajnokság: 8785 | ahol van közelgő meccs: 22 | közelgő meccs összesen: 111
+első kulcsok: ['tournamentId', 'tournamentSlug', 'tournamentName', 'categorySlug', 'categoryName', 'futureFixtures', 'upcomingFixtures', 'liveFixtures']
+  48727 | UTR Men - UTR PTT Boca Raton Men 08 | közelgő: 20 | jövőbeli: 4
+  54346 | UTR Men - UTR PTT Melbourne Men 07 | közelgő: 8 | jövőbeli: 0
+  54350 | UTR Men - UTR PTT Carvoeiro Men 11 | közelgő: 8 | jövőbeli: 8
+  54352 | UTR Men - UTR PTT Nashville Men 03 | közelgő: 8 | jövőbeli: 0
+  54354 | UTR Men - UTR PTT Newport Beach Men 30 | közelgő: 8 | jövőbeli: 0
+  54362 | UTR Women - UTR PTT Nashville Women 02 | közelgő: 8 | jövőbeli: 2
+  54364 | UTR Women - UTR PTT Newport Beach Women 30 | közelgő: 8 | jövőbeli: 0
+  904147 | ITF Women - Mogi Das Cruzes | közelgő: 6 | jövőbeli: 0
+  53528 | Challenger - ATP Challenger La Paz 2, Bolivia Men Singles | közelgő: 4 | jövőbeli: 3
+  903679 | ITF Women - Lima | közelgő: 4 | jövőbeli: 0
+
+======== 3. Jégkorong (sportId 15): bajnokságok, ahol most van meccs ========
+állapot: 200 | bajnokság: 400 | ahol van közelgő meccs: 42 | közelgő meccs összesen: 217
+első kulcsok: ['tournamentId', 'tournamentSlug', 'tournamentName', 'categorySlug', 'categoryName', 'futureFixtures', 'upcomingFixtures', 'liveFixtures']
+  714 | Sweden - HockeyEttan | közelgő: 14 | jövőbeli: 326
+  29898 | USA - ECHL | közelgő: 13 | jövőbeli: 701
+  39345 | Germany - Oberliga | közelgő: 13 | jövőbeli: 281
+  14361 | Canada - WHL | közelgő: 11 | jövőbeli: 414
+  844 | USA - AHL | közelgő: 10 | jövőbeli: 692
+  30398 | Canada - QMJHL | közelgő: 9 | jövőbeli: 292
+  234 | USA - NHL | közelgő: 8 | jövőbeli: 778
+  44953 | USA - FPHL | közelgő: 8 | jövőbeli: 301
+  128 | Switzerland - National League | közelgő: 7 | jövőbeli: 159
+  267 | Germany - DEL 2 | közelgő: 7 | jövőbeli: 181
+
+======== 3. Asztalitenisz (sportId 25): bajnokságok, ahol most van meccs ========
+állapot: 200 | bajnokság: 544 | ahol van közelgő meccs: 4 | közelgő meccs összesen: 306
+első kulcsok: ['tournamentId', 'tournamentSlug', 'tournamentName', 'categorySlug', 'categoryName', 'futureFixtures', 'upcomingFixtures', 'liveFixtures']
+  36377 | International - TT Elite Series | közelgő: 147 | jövőbeli: 311
+  32129 | International - TT Cup | közelgő: 78 | jövőbeli: 0
+  36349 | Czechia - Czech Liga Pro | közelgő: 78 | jövőbeli: 150
+  2302 | International - Champions League | közelgő: 3 | jövőbeli: 5
+
+======== 4. Foci: pinnacle oddsok (5 bajnokság) ========
+állapot: 404
+{"error":{"message":"No fixtures found for the specified tournament IDs and bookmaker.","code":"FIXTURE_NOT_FOUND","details":"Please check the provided tournament IDs and try again."}}
+
+======== 4. Foci: 1xbet oddsok (5 bajnokság) ========
+állapot: 404
+{"error":{"message":"No fixtures found for the specified tournament IDs and bookmaker.","code":"FIXTURE_NOT_FOUND","details":"Please check the provided tournament IDs and try again."}}
+
+======== 4. Kosárlabda: pinnacle oddsok (5 bajnokság) ========
 állapot: 200
-[lista, 9 elem]
-  {25 kulcs: fixtureId, participant1Id, participant2Id, sportId, tournamentId, seasonId, statusId, hasOdds, startTime, trueStartTime, trueEndTime, updatedAt …}
-    fixtureId = id1000001772221500
-    participant1Id = 50
+meccsek száma: 38
+meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
+leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('111', 28), ('11452', 11), ('11448', 11), ('11450', 11), ('11460', 11), ('11466', 10), ('11464', 10), ('11462', 10), ('11142', 9), ('11428', 9), ('11436', 9), ('11440', 9), ('11438', 9), ('11446', 9), ('11442', 9), ('11444', 9), ('11468', 9), ('113016', 8), ('11424', 8), ('113014', 8), ('11430', 8), ('11432', 8), ('11472', 8), ('11470', 8), ('11344', 8)]
+- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 87828, "participant2Id": 86690, "tournamentId": 648}
+    pinnacle piac 111 : 112=3.03(aktív,2026-12-21T08:01) 111=1.411(aktív,2026-12-21T08:01)
+    pinnacle piac 11136 : 11136=1.735(aktív,2026-12-21T08:01) 11137=2.1(aktív,2026-12-21T08:01)
+    pinnacle piac 113016 : 113016=2.08(aktív,2026-12-21T08:01) 113017=1.751(aktív,2026-12-21T08:01)
+- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 86672, "participant2Id": 87184, "tournamentId": 648}
+    pinnacle piac 11446 : 11446=1.781(aktív,2026-12-21T06:08) 11447=2.07(aktív,2026-12-21T06:08)
+    pinnacle piac 11442 : 11443=1.869(aktív,2026-12-21T06:08) 11442=1.961(aktív,2026-12-21T06:08)
+    pinnacle piac 112956 : 112957=1.787(aktív,2026-12-21T06:08) 112956=2.03(aktív,2026-12-21T06:08)
+- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 86640, "participant2Id": 86760, "tournamentId": 648}
+    pinnacle piac 111364 : 111364=2.02(aktív,2026-12-21T03:28) 111365=1.751(aktív,2026-12-21T03:28)
+    pinnacle piac 112944 : 112945=1.97(aktív,2026-12-21T03:28) 112944=1.84(aktív,2026-12-21T03:28)
+    pinnacle piac 111558 : 111559=1.917(aktív,2026-12-21T03:28) 111558=1.869(aktív,2026-12-21T03:28)
+- 2026-12-21T21:00:00.000Z | státusz: 0 | {"participant1Id": 86608, "participant2Id": 86792, "tournamentId": 648}
+    pinnacle piac 11478 : 11478=1.617(zárt,2026-12-21T04:05) 11479=2.32(zárt,2026-12-21T04:05)
+    pinnacle piac 11468 : 11468=1.97(aktív,2026-12-21T06:08) 11469=1.877(aktív,2026-12-21T06:08)
+    pinnacle piac 111 : 112=1.632(aktív,2026-12-21T06:08) 111=2.34(aktív,2026-12-21T06:08)
 
-======== 6. Csapatnevek (participants) ========
+======== 4. Tenisz: pinnacle oddsok (5 bajnokság) ========
+állapot: 404
+{"error":{"message":"No fixtures found for the specified tournament IDs and bookmaker.","code":"FIXTURE_NOT_FOUND","details":"Please check the provided tournament IDs and try again."}}
+
+======== 4. Jégkorong: pinnacle oddsok (5 bajnokság) ========
 állapot: 200
-{20841 kulcs: 372794, 22556, 55603, 307358, 626414, 1275232, 452989, 460693, 1193607, 1237579, 4775, 43205 …}
-  372794 = Millwall Lionesses LFC
-  22556 = Serbia U19
+meccsek száma: 1
+meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
+leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('151', 1), ('15174', 1), ('15240', 1), ('1588', 1), ('1586', 1), ('15182', 1), ('1528', 1), ('153', 1), ('1524', 1), ('1526', 1), ('1584', 1), ('15166', 1), ('15228', 1)]
+- 2026-12-22T00:05:00.000Z | státusz: 0 | {"participant1Id": 45173, "participant2Id": 45170, "tournamentId": 844}
+    pinnacle piac 151 : 151=1.869(aktív,2026-12-20T04:10) 152=1.943(aktív,2026-12-20T04:10)
+    pinnacle piac 15174 : 15175=1.806(aktív,2026-12-20T04:10) 15174=1.934(aktív,2026-12-20T04:10)
+    pinnacle piac 15240 : 15240=1.336(zárt,2026-12-20T04:10) 15241=2.99(zárt,2026-12-20T04:10)
+
+======== 4. Asztalitenisz: pinnacle oddsok (4 bajnokság) ========
+állapot: 404
+{"error":{"message":"No fixtures found for the specified tournament IDs and bookmaker.","code":"FIXTURE_NOT_FOUND","details":"Please check the provided tournament IDs and try again."}}
 
 ======== Kész ========
+felhasznált hívás: 13
