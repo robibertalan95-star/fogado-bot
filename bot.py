@@ -39,10 +39,10 @@ jégkorong, röplabda), Pinnacle + bet365 oddsokkal. A záró Pinnacle-oddsot a 
 ingyen lekéri (historical-odds), így minden tipp CLV-je pontosan mérhető.
 A havi keretet magától osztja be (OP_MONTHLY), sosem lépi túl.
 
-HARMADIK FORRÁS (PinnFeed, ingyenes, napi 1000 hívás, tenisz): csak Pinnacle-árak.
+HARMADIK FORRÁS (PinnFeed, ingyenes, napi 1000 hívás, foci + tenisz): csak Pinnacle-árak.
 Ebből (1) a már futó tippek kezdés előtti Pinnacle-esélyét frissíti Odds API-kredit nélkül
 (pontosabb CLV, és a kredit új ligákra marad), (2) az értéklistára felteszi azokat a
-teniszmeccseket, amelyeket a bot más forrásból nem lát (minimum oddsszal).
+foci- és teniszmeccseket, amelyeket a bot más forrásból nem lát (minimum oddsszal).
 
 TELEGRAM: futásonként legfeljebb 5 tipp, este napi összefoglaló. A tippek
 eredményét és CLV-jét magától követi.
@@ -182,7 +182,7 @@ OP_MK = {
 }
 # HARMADIK FORRÁS: PinnFeed (ingyenes: napi 1000 hívás, 1 sport, 30 mp késés). Kulcs: PINNFEED_KEY titok.
 PF_API = "https://pinnfeed.io"
-PF_SPORTS = ("tennis",)   # a PinnFeed felületén is ezt kell kiválasztani (az ingyenes csomagban 1 sport)
+PF_SPORTS = ("soccer", "tennis")   # a csomagban: foci (alap) + a választott tenisz; ami nincs benne, kimarad
 PF_DAILY_MAX = 900        # napi hívás-plafon (a keret 1000)
 PF_PAGE = 1000            # meccs/lekérés
 PF_MAX_PAGES = 3          # sportonként legfeljebb ennyi oldal
@@ -1438,6 +1438,8 @@ def pf_fetch(state, now):
         for page in range(PF_MAX_PAGES):
             st, data = pf_get(key, pf, "/v1/odds", sport=sport, live="prematch", main="true",
                               market="moneyline,total", limit=PF_PAGE, offset=page * PF_PAGE)
+            if st == 403 and "not_in_plan" in str(data):
+                break   # ez a sport nincs a csomagban
             if st != 200 or not isinstance(data, dict):
                 state["notes"].append(f"PinnFeed-lekérés sikertelen ({sport}): {st} {str(data)[:120]}")
                 break

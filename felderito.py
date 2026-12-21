@@ -32,7 +32,7 @@ def main():
     log("sportok:", st, json.dumps(sp, ensure_ascii=False)[:1500])
     for sport in bot.PF_SPORTS:
         st, d = bot.pf_get(KEY, pf, "/v1/odds", sport=sport, live="prematch", main="true",
-                           market="moneyline,total", limit=3)
+                           market="moneyline,total", limit=2)
         log(f"\n== {sport} minta ==", st)
         log(json.dumps(d, ensure_ascii=False)[:3000])
     state = {"notes": []}
