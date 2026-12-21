@@ -1,207 +1,31 @@
-OddsPapi felderítés, 3. kör 2026-12-21 08:30 UTC
+OddsPapi felderítés, 4. kör 2026-12-21 08:37 UTC
 
-======== 1. Fő piacok sportonként (1X2 / győztes / gólszám, teljes meccs) ========
+== 1. Lezárt Premier League meccsek ==
 állapot: 200
-teljes lista mérete (bájt): 25198689
-kiválasztott fő piacok: 1297 | tömörítve kb. bájt: 55440
-sport / piactípus / időszak (első 60): [((11, 'totals', 'result'), 600), ((11, 'spreads', 'result'), 361), ((11, 'teamtotals-team1', 'result'), 360), ((11, 'teamtotals-team2', 'result'), 360), ((11, 'totals', 'p1+p2'), 340), ((11, 'totals', 'p3+p4'), 340), ((11, 'totals', 'p3+p4+overtime'), 340), ((12, 'totals-points', 'result'), 303), ((11, 'spreads', 'p1+p2'), 261), ((11, 'spreads', 'p3+p4+overtime'), 261), ((11, 'spreads', 'p3+p4'), 261), ((11, 'teamtotals-team1', 'p1+p2'), 240), ((11, 'teamtotals-team2', 'p1+p2'), 240), ((11, 'teamtotals-team1', 'p3+p4+overtime'), 240), ((11, 'teamtotals-team2', 'p3+p4+overtime'), 240), ((11, 'teamtotals-team1', 'p3+p4'), 240), ((11, 'teamtotals-team2', 'p3+p4'), 240), ((11, 'totals', 'p1'), 200), ((11, 'totals', 'p2'), 200), ((11, 'totals', 'p3'), 200), ((11, 'totals', 'p4'), 200), ((11, 'totals', 'p4+overtime'), 200), ((11, 'spreads', 'p1'), 181), ((11, 'spreads', 'p2'), 181), ((11, 'spreads', 'p3'), 181), ((11, 'spreads', 'p4+overtime'), 181), ((11, 'spreads', 'p4'), 181), ((11, 'teamtotals-team1', 'p1'), 160), ((11, 'teamtotals-team2', 'p1'), 160), ((11, 'teamtotals-team1', 'p2'), 160), ((11, 'teamtotals-team2', 'p2'), 160), ((11, 'teamtotals-team1', 'p3'), 160), ((11, 'teamtotals-team2', 'p3'), 160), ((11, 'teamtotals-team1', 'p4+overtime'), 160), ((11, 'teamtotals-team2', 'p4+overtime'), 160), ((11, 'teamtotals-team1', 'p4'), 160), ((11, 'teamtotals-team2', 'p4'), 160), ((12, 'spreads-points', 'result'), 120), ((12, 'totals-points', 'p1'), 111), ((12, 'totals-points', 'p2'), 111), ((12, 'totals-points', 'p3'), 111), ((12, 'totals-points', 'p4'), 111), ((12, 'totals-points', 'p5'), 111), ((10, 'totals-shots', 'result'), 101), ((10, 'totals-shots', 'fulltime'), 101), ((12, 'totals-games', 'result'), 101), ((25, 'totals-points', 'result'), 101), ((12, 'totals-aces', 'result'), 100), ((10, 'teamtotals-shots-team1', 'result'), 91), ((10, 'teamtotals-shots-team2', 'result'), 91), ((10, 'teamtotals-shots-team1', 'fulltime'), 91), ((10, 'teamtotals-shots-team2', 'fulltime'), 91), ((12, 'teamtotals-aces-team1', 'result'), 80), ((12, 'teamtotals-aces-team2', 'result'), 80), ((12, 'spreads-aces', 'result'), 80), ((12, 'teamtotals-games-team1', 'result'), 70), ((12, 'teamtotals-games-team2', 'result'), 70), ((10, 'totals', 'fulltime'), 68), ((10, 'totals', 'result'), 68), ((10, 'totals-shots', 'p2'), 65)]
-  {"marketId": 101, "marketLength": 3, "marketName": "Full Time Result", "playerProp": false, "sportId": 10, "handicap": 0.0, "period": "fulltime", "marketType": "1x2", "statType": "score", "outcomes": [{"outcomeId": 101, "outcomeName": "1"}, {"outcomeId": 102, "outcomeName": "X"}, {"outcomeId": 103, "outcomeName": "2"}]}
-  {"marketId": 106, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 0.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 106, "outcomeName": "Over"}, {"outcomeId": 107, "outcomeName": "Under"}]}
-  {"marketId": 108, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 1.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 108, "outcomeName": "Over"}, {"outcomeId": 109, "outcomeName": "Under"}]}
-  {"marketId": 1010, "marketLength": 2, "marketName": "Over Under Full Time", "playerProp": false, "sportId": 10, "handicap": 2.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 1010, "outcomeName": "Over"}, {"outcomeId": 1011, "outcomeName": "Under"}]}
-  {"marketId": 1024, "marketLength": 2, "marketName": "Asian Handicap", "playerProp": false, "sportId": 10, "handicap": -6.0, "period": "fulltime", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 1024, "outcomeName": "1"}, {"outcomeId": 1025, "outcomeName": "2"}]}
-  {"marketId": 1026, "marketLength": 2, "marketName": "Asian Handicap", "playerProp": false, "sportId": 10, "handicap": -5.75, "period": "fulltime", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 1026, "outcomeName": "1"}, {"outcomeId": 1027, "outcomeName": "2"}]}
-  {"marketId": 1028, "marketLength": 2, "marketName": "Asian Handicap", "playerProp": false, "sportId": 10, "handicap": -5.5, "period": "fulltime", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 1028, "outcomeName": "1"}, {"outcomeId": 1029, "outcomeName": "2"}]}
-  {"marketId": 109218, "marketLength": 2, "marketName": "Asian Handicap (incl. overtime and penalties)", "playerProp": false, "sportId": 10, "handicap": -6.0, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 109218, "outcomeName": "1"}, {"outcomeId": 109219, "outcomeName": "2"}]}
-  {"marketId": 109220, "marketLength": 2, "marketName": "Asian Handicap (incl. overtime and penalties)", "playerProp": false, "sportId": 10, "handicap": -5.5, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 109220, "outcomeName": "1"}, {"outcomeId": 109221, "outcomeName": "2"}]}
-  {"marketId": 109222, "marketLength": 2, "marketName": "Asian Handicap (incl. overtime and penalties)", "playerProp": false, "sportId": 10, "handicap": -5.0, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 109222, "outcomeName": "1"}, {"outcomeId": 109223, "outcomeName": "2"}]}
-  {"marketId": 109893, "marketLength": 2, "marketName": "Over Under (incl. overtime and penalties)", "playerProp": false, "sportId": 10, "handicap": 0.25, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 109893, "outcomeName": "Over"}, {"outcomeId": 109894, "outcomeName": "Under"}]}
-  {"marketId": 109895, "marketLength": 2, "marketName": "Over Under (incl. overtime and penalties)", "playerProp": false, "sportId": 10, "handicap": 0.75, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 109895, "outcomeName": "Over"}, {"outcomeId": 109896, "outcomeName": "Under"}]}
-  {"marketId": 109897, "marketLength": 2, "marketName": "Over Under (incl. overtime and penalties)", "playerProp": false, "sportId": 10, "handicap": 1.25, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 109897, "outcomeName": "Over"}, {"outcomeId": 109898, "outcomeName": "Under"}]}
-  {"marketId": 111, "marketLength": 2, "marketName": "Winner (incl. overtime)", "playerProp": false, "sportId": 11, "handicap": 0.0, "period": "result", "marketType": "moneyline", "statType": "score", "outcomes": [{"outcomeId": 111, "outcomeName": "1"}, {"outcomeId": 112, "outcomeName": "2"}]}
-  {"marketId": 113, "marketLength": 3, "marketName": "Regular Time Result", "playerProp": false, "sportId": 11, "handicap": 0.0, "period": "fulltime", "marketType": "1x2", "statType": "score", "outcomes": [{"outcomeId": 113, "outcomeName": "1"}, {"outcomeId": 114, "outcomeName": "X"}, {"outcomeId": 115, "outcomeName": "2"}]}
-  {"marketId": 116, "marketLength": 2, "marketName": "Over Under (incl. overtime)", "playerProp": false, "sportId": 11, "handicap": 100.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 116, "outcomeName": "Over"}, {"outcomeId": 117, "outcomeName": "Under"}]}
-  {"marketId": 118, "marketLength": 2, "marketName": "Over Under (incl. overtime)", "playerProp": false, "sportId": 11, "handicap": 101.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 118, "outcomeName": "Over"}, {"outcomeId": 119, "outcomeName": "Under"}]}
-  {"marketId": 1110, "marketLength": 2, "marketName": "Over Under (incl. overtime)", "playerProp": false, "sportId": 11, "handicap": 102.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 1110, "outcomeName": "Over"}, {"outcomeId": 1111, "outcomeName": "Under"}]}
-  {"marketId": 11356, "marketLength": 2, "marketName": "Handicap (incl. overtime)", "playerProp": false, "sportId": 11, "handicap": -25.0, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 11356, "outcomeName": "1"}, {"outcomeId": 11357, "outcomeName": "2"}]}
-  {"marketId": 11358, "marketLength": 2, "marketName": "Handicap (incl. overtime)", "playerProp": false, "sportId": 11, "handicap": -24.5, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 11358, "outcomeName": "1"}, {"outcomeId": 11359, "outcomeName": "2"}]}
-  {"marketId": 11360, "marketLength": 2, "marketName": "Handicap (incl. overtime)", "playerProp": false, "sportId": 11, "handicap": -24.0, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 11360, "outcomeName": "1"}, {"outcomeId": 11361, "outcomeName": "2"}]}
-  {"marketId": 121, "marketLength": 2, "marketName": "Winner", "playerProp": false, "sportId": 12, "handicap": 0.0, "period": "result", "marketType": "moneyline", "statType": "score", "outcomes": [{"outcomeId": 121, "outcomeName": "1"}, {"outcomeId": 122, "outcomeName": "2"}]}
-  {"marketId": 12231, "marketLength": 2, "marketName": "Total Sets Over Under", "playerProp": false, "sportId": 12, "handicap": 2.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 12231, "outcomeName": "Over"}, {"outcomeId": 12232, "outcomeName": "Under"}]}
-  {"marketId": 12233, "marketLength": 2, "marketName": "Total Sets Over Under", "playerProp": false, "sportId": 12, "handicap": 3.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 12233, "outcomeName": "Over"}, {"outcomeId": 12234, "outcomeName": "Under"}]}
-  {"marketId": 12235, "marketLength": 2, "marketName": "Total Sets Over Under", "playerProp": false, "sportId": 12, "handicap": 4.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 12235, "outcomeName": "Over"}, {"outcomeId": 12236, "outcomeName": "Under"}]}
-  {"marketId": 12237, "marketLength": 2, "marketName": "Set Handicap", "playerProp": false, "sportId": 12, "handicap": -2.5, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 12237, "outcomeName": "1"}, {"outcomeId": 12238, "outcomeName": "2"}]}
-  {"marketId": 12239, "marketLength": 2, "marketName": "Set Handicap", "playerProp": false, "sportId": 12, "handicap": -1.5, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 12239, "outcomeName": "1"}, {"outcomeId": 12240, "outcomeName": "2"}]}
-  {"marketId": 12241, "marketLength": 2, "marketName": "Set Handicap", "playerProp": false, "sportId": 12, "handicap": 1.5, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 12241, "outcomeName": "1"}, {"outcomeId": 12242, "outcomeName": "2"}]}
-  {"marketId": 151, "marketLength": 2, "marketName": "Winner (incl. overtime and penalties)", "playerProp": false, "sportId": 15, "handicap": 0.0, "period": "result", "marketType": "moneyline", "statType": "score", "outcomes": [{"outcomeId": 151, "outcomeName": "1"}, {"outcomeId": 152, "outcomeName": "2"}]}
-  {"marketId": 153, "marketLength": 3, "marketName": "Regular Time Result", "playerProp": false, "sportId": 15, "handicap": 0.0, "period": "fulltime", "marketType": "1x2", "statType": "score", "outcomes": [{"outcomeId": 153, "outcomeName": "1"}, {"outcomeId": 154, "outcomeName": "X"}, {"outcomeId": 155, "outcomeName": "2"}]}
-  {"marketId": 156, "marketLength": 2, "marketName": "Total", "playerProp": false, "sportId": 15, "handicap": 0.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 156, "outcomeName": "Over"}, {"outcomeId": 157, "outcomeName": "Under"}]}
-  {"marketId": 158, "marketLength": 2, "marketName": "Total", "playerProp": false, "sportId": 15, "handicap": 1.0, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 158, "outcomeName": "Over"}, {"outcomeId": 159, "outcomeName": "Under"}]}
-  {"marketId": 1510, "marketLength": 2, "marketName": "Total", "playerProp": false, "sportId": 15, "handicap": 1.5, "period": "fulltime", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 1510, "outcomeName": "Over"}, {"outcomeId": 1511, "outcomeName": "Under"}]}
-  {"marketId": 1556, "marketLength": 2, "marketName": "Handicap", "playerProp": false, "sportId": 15, "handicap": -7.5, "period": "fulltime", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 1556, "outcomeName": "1"}, {"outcomeId": 1557, "outcomeName": "2"}]}
-  {"marketId": 1558, "marketLength": 2, "marketName": "Handicap", "playerProp": false, "sportId": 15, "handicap": -7.0, "period": "fulltime", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 1558, "outcomeName": "1"}, {"outcomeId": 1559, "outcomeName": "2"}]}
-  {"marketId": 1560, "marketLength": 2, "marketName": "Handicap", "playerProp": false, "sportId": 15, "handicap": -6.5, "period": "fulltime", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 1560, "outcomeName": "1"}, {"outcomeId": 1561, "outcomeName": "2"}]}
-  {"marketId": 15154, "marketLength": 2, "marketName": "Total (incl. overtime and penalties)", "playerProp": false, "sportId": 15, "handicap": 0.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 15154, "outcomeName": "Over"}, {"outcomeId": 15155, "outcomeName": "Under"}]}
-  {"marketId": 15156, "marketLength": 2, "marketName": "Total (incl. overtime and penalties)", "playerProp": false, "sportId": 15, "handicap": 1.0, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 15156, "outcomeName": "Over"}, {"outcomeId": 15157, "outcomeName": "Under"}]}
-  {"marketId": 15158, "marketLength": 2, "marketName": "Total (incl. overtime and penalties)", "playerProp": false, "sportId": 15, "handicap": 1.5, "period": "result", "marketType": "totals", "statType": "score", "outcomes": [{"outcomeId": 15158, "outcomeName": "Over"}, {"outcomeId": 15159, "outcomeName": "Under"}]}
-  {"marketId": 15204, "marketLength": 2, "marketName": "Handicap (incl. overtime and penalties)", "playerProp": false, "sportId": 15, "handicap": -7.5, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 15204, "outcomeName": "1"}, {"outcomeId": 15205, "outcomeName": "2"}]}
-  {"marketId": 15206, "marketLength": 2, "marketName": "Handicap (incl. overtime and penalties)", "playerProp": false, "sportId": 15, "handicap": -7.0, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 15206, "outcomeName": "1"}, {"outcomeId": 15207, "outcomeName": "2"}]}
-  {"marketId": 15208, "marketLength": 2, "marketName": "Handicap (incl. overtime and penalties)", "playerProp": false, "sportId": 15, "handicap": -6.5, "period": "result", "marketType": "spreads", "statType": "score", "outcomes": [{"outcomeId": 15208, "outcomeName": "1"}, {"outcomeId": 15209, "outcomeName": "2"}]}
-  {"marketId": 251, "marketLength": 2, "marketName": "Winner", "playerProp": false, "sportId": 25, "handicap": 0.0, "period": "result", "marketType": "moneyline", "statType": "score", "outcomes": [{"outcomeId": 251, "outcomeName": "1"}, {"outcomeId": 252, "outcomeName": "2"}]}
+{'fixtureId': 'id1000001772221500', 'participant1Name': 'Brentford FC', 'participant2Name': 'Newcastle United', 'startTime': '2026-12-19T12:30:00.000Z', 'statusId': 2}
 
-======== 2. Csapatnevek (kosárlabda) ========
-állapot: 200 | típus: dict | méret (bájt): 218397
-példák: [('1235073', 'Kecioren Belediyesi Baglum'), ('1039673', 'Hindu Club'), ('1219913', 'Rose BC'), ('862629', 'Hamar Thor'), ('346210', 'Mount St. Mary`s Mountaineers')]
+== 2. Záró odds (historical-odds, ingyenes) ==
+állapot: 200 | méret: 6172778
+{2 kulcs: fixtureId, bookmakers}
+  [fixtureId] ->
+  id1000001772221500
+záró valós esély, Brentford FC : 0.4836475082916999
+záró valós esély, Draw : 0.2530332927494857
+záró valós esély, Newcastle United : 0.2633191989588144
+2,5 gól felett: 0.5926294820717132
 
-======== Kosárlabda: pinnacle oddsok (5 bajnokság) ========
+== 3. Eredmény (settlements) ==
 állapot: 200
-meccsek száma: 38
-meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
-leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('111', 28), ('11452', 11), ('11448', 11), ('11450', 11), ('11460', 11), ('11462', 10), ('11466', 10), ('11464', 10), ('11438', 9), ('11428', 9), ('11436', 9), ('11142', 9), ('11440', 9), ('11444', 9), ('11446', 9), ('11442', 9), ('11468', 9), ('113016', 8), ('11430', 8), ('11424', 8), ('113014', 8), ('11432', 8), ('11470', 8), ('11472', 8), ('11344', 8)]
-- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 87828, "participant2Id": 86690, "tournamentId": 648}
-    pinnacle piac 113016 : 113016=2.08(aktív,2026-12-21T08:01) 113017=1.751(aktív,2026-12-21T08:01)
-    pinnacle piac 11438 : 11439=2.15(aktív,2026-12-21T08:01) 11438=1.729(aktív,2026-12-21T08:01)
-    pinnacle piac 111578 : 111578=1.869(aktív,2026-12-21T08:01) 111579=1.917(aktív,2026-12-21T08:01)
-- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 86672, "participant2Id": 87184, "tournamentId": 648}
-    pinnacle piac 11444 : 11445=1.98(aktív,2026-12-21T06:08) 11444=1.877(aktív,2026-12-21T06:08)
-    pinnacle piac 1178 : 1179=2.04(aktív,2026-12-21T06:08) 1178=1.775(aktív,2026-12-21T06:08)
-    pinnacle piac 111376 : 111376=1.833(aktív,2026-12-21T06:08) 111377=1.943(aktív,2026-12-21T06:08)
-- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 86640, "participant2Id": 86760, "tournamentId": 648}
-    pinnacle piac 111560 : 111561=1.806(aktív,2026-12-21T03:28) 111560=1.97(aktív,2026-12-21T03:28)
-    pinnacle piac 11498 : 11499=2.28(aktív,2026-12-21T03:28) 11498=1.653(aktív,2026-12-21T03:28)
-    pinnacle piac 11496 : 11497=2.17(aktív,2026-12-21T03:28) 11496=1.714(aktív,2026-12-21T03:28)
-- 2026-12-21T21:00:00.000Z | státusz: 0 | {"participant1Id": 86608, "participant2Id": 86792, "tournamentId": 648}
-    pinnacle piac 111368 : 111369=2.05(aktív,2026-12-21T06:08) 111368=1.746(aktív,2026-12-21T06:08)
-    pinnacle piac 11462 : 11463=1.653(aktív,2026-12-21T06:08) 11462=2.28(aktív,2026-12-21T06:08)
-    pinnacle piac 111372 : 111372=1.952(aktív,2026-12-21T06:08) 111373=1.819(aktív,2026-12-21T06:08)
-iroda-mezők: {'bookmakerIsActive': 'True', 'bookmakerFixtureId': '1642220360', 'fixturePath': 'https://www.pinnacle.com/en/e/e/e/1642220360', 'suspended': 'False', 'markets': '...'}
-egy ár teljes adata: {"players": {"0": {"active": true, "betslip": null, "bookmakerOutcomeId": "169.0/over", "bookmakerChangedAt": "2026-12-21T08:01:34.667Z", "changedAt": "2026-12-21T08:01:34.984Z", "limit": 375.0, "playerName": null, "price": 2.08, "priceAmerican": "108", "priceFractional": "27/25", "mainLine": false, "exchangeMeta": null}}}
-kezdések: 2026-12-21T20:00:00.000Z ... 2026-12-22T19:30:00.000Z
+{2 kulcs: fixtureId, markets}
+  [fixtureId] ->
+  id1000001772221500
+hazai győzelem eredménye: LOSE
 
-======== Kosárlabda: bet365 oddsok (5 bajnokság) ========
-állapot: 200
-meccsek száma: 56
-meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
-leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('1118094', 55), ('111', 44), ('11430', 38), ('113', 37), ('11450', 36), ('111416', 36), ('111404', 36), ('1198', 35), ('1190', 35), ('11438', 35), ('11442', 35), ('1188', 34), ('111548', 34), ('11102', 33), ('11112', 33), ('11446', 33), ('11422', 33), ('1192', 33), ('111384', 33), ('11462', 32), ('11100', 32), ('1194', 32), ('111388', 32), ('111558', 32), ('111392', 32)]
-- 2026-12-21T17:00:00.000Z | státusz: 0 | {"participant1Id": 297790, "participant2Id": 89140, "tournamentId": 648}
-    bet365 piac 1176 : 1176=1.33(aktív,2026-12-21T00:45) 1177=3.1(aktív,2026-12-21T00:45)
-    bet365 piac 1198 : 1198=2.35(aktív,2026-12-21T00:45) 1199=1.54(aktív,2026-12-21T00:45)
-    bet365 piac 11426 : 11426=2.8(aktív,2026-12-21T02:59) 11427=1.38(aktív,2026-12-21T02:59)
-- 2026-12-21T18:00:00.000Z | státusz: 0 | {"participant1Id": 86752, "participant2Id": 101917, "tournamentId": 648}
-    bet365 piac 1184 : 1184=1.22(zárt,2026-12-21T06:13) 1185=3.9(zárt,2026-12-21T06:13)
-    bet365 piac 113384 : 113385=3.0(aktív,2026-12-21T06:01) 113384=1.35(aktív,2026-12-21T06:01)
-    bet365 piac 11124 : 11125=1.3(aktív,2026-12-21T07:03) 11124=3.25(aktív,2026-12-21T07:03)
-- 2026-12-21T19:00:00.000Z | státusz: 0 | {"participant1Id": 34605, "participant2Id": 101913, "tournamentId": 648}
-    bet365 piac 11146 : 11146=1.32(aktív,2026-12-21T05:43) 11147=3.15(aktív,2026-12-21T05:43)
-    bet365 piac 11370 : 11371=4.4(aktív,2026-12-21T04:11) 11370=1.18(aktív,2026-12-21T04:11)
-    bet365 piac 111544 : 111545=6.0(aktív,2026-12-21T04:11) 111544=1.11(aktív,2026-12-21T04:11)
-- 2026-12-21T19:00:00.000Z | státusz: 0 | {"participant1Id": 101907, "participant2Id": 420395, "tournamentId": 648}
-    bet365 piac 11110 : 11111=1.012(aktív,2026-12-21T07:10) 11110=13.0(aktív,2026-12-21T07:10)
-    bet365 piac 111352 : 111352=1.47(aktív,2026-12-21T06:58) 111353=2.55(aktív,2026-12-21T06:58)
-    bet365 piac 11522 : 11523=4.5(aktív,2026-12-21T04:13) 11522=1.16(aktív,2026-12-21T04:13)
-iroda-mezők: {'bookmakerIsActive': 'True', 'bookmakerFixtureId': '206600824', 'fixturePath': 'https://www.bet365.com/#/AC/B18/C21180128/D19/E27547452/F19/', 'suspended': 'False', 'markets': '...'}
-egy ár teljes adata: {"players": {"0": {"active": true, "betslip": null, "bookmakerOutcomeId": "755430505", "bookmakerChangedAt": null, "changedAt": "2026-12-21T00:45:40.271Z", "limit": null, "playerName": null, "price": 1.33, "priceAmerican": "-303", "priceFractional": "1/3", "mainLine": false, "exchangeMeta": null}}}
-kezdések: 2026-12-21T17:00:00.000Z ... 2026-12-22T03:30:00.000Z
+== 4. Élő oddsok átalakítása (jégkorong csoport) ==
+állapot: 200 200
+  2026-12-21T18:45:00.000Z | valós esélyek: {'h2h|H3894|': 0.57, 'h2h|V3901|': 0.43} | bet365: {'h2h|H3894|': 1.65, 'h2h|V3901|': 2.15}
+  2026-12-22T00:05:00.000Z | valós esélyek: {'h2h|H45173|': 0.51, 'h2h|V45170|': 0.49} | bet365: {'h2h|H45173|': 1.76, 'h2h|V45170|': 1.91}
+  2026-12-22T18:45:00.000Z | valós esélyek: {'h2h|H3895|': 0.643, 'h2h|V3906|': 0.357} | bet365: {'h2h|H3895|': 1.5, 'h2h|V3906|': 2.5}
+átalakított meccs: 14, ebből értékelhető (van Pinnacle-ár): 14
 
-======== Foci (nagy ligák): pinnacle oddsok (5 bajnokság) ========
-állapot: 200
-meccsek száma: 60
-meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
-leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('10492', 60), ('10258', 60), ('10174', 60), ('10176', 60), ('10172', 60), ('10494', 60), ('101', 60), ('10208', 60), ('10226', 59), ('1010', 58), ('10242', 58), ('102206', 58), ('1012', 57), ('101919', 57), ('102220', 57), ('101902', 57), ('101905', 57), ('10604', 55), ('10170', 53), ('10606', 53), ('10602', 53), ('10490', 52), ('1074', 51), ('1072', 51), ('1070', 50)]
-- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 2825, "participant2Id": 2816, "tournamentId": 8}
-    pinnacle piac 10284 : 10285=5.8(aktív,2026-12-21T07:57) 10284=1.158(aktív,2026-12-21T07:57)
-    pinnacle piac 10801 : 10801=1.456(zárt,2026-12-18T21:18) 10802=2.64(zárt,2026-12-18T21:18)
-    pinnacle piac 10170 : 10171=2.79(aktív,2026-12-21T07:57) 10170=1.476(aktív,2026-12-21T07:57)
-- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 38, "participant2Id": 40, "tournamentId": 17}
-    pinnacle piac 101913 : 101914=1.193(aktív,2026-12-21T08:28) 101913=4.82(aktív,2026-12-21T08:28)
-    pinnacle piac 104 : 105=2.55(aktív,2026-12-21T08:28) 104=1.546(aktív,2026-12-21T08:28)
-    pinnacle piac 10172 : 10172=1.746(aktív,2026-12-21T08:26) 10173=2.16(aktív,2026-12-21T08:26)
-- 2026-12-26T12:30:00.000Z | státusz: 0 | {"participant1Id": 40, "participant2Id": 34, "tournamentId": 17}
-    pinnacle piac 10216 : 10218=2.29(aktív,2026-12-21T07:32) 10216=1.925(aktív,2026-12-21T07:32) 10217=10.65(aktív,2026-12-21T07:32)
-    pinnacle piac 102146 : 102146=1.649(aktív,2026-12-21T07:32) 102147=2.98(aktív,2026-12-21T07:32) 102148=9.79(aktív,2026-12-21T07:32) 102149=38.38(aktív,2026-12-21T07:32)
-    pinnacle piac 10224 : 10225=4.08(aktív,2026-12-20T18:04) 10224=1.241(aktív,2026-12-20T18:04)
-- 2026-12-26T15:00:00.000Z | státusz: 0 | {"participant1Id": 48, "participant2Id": 41, "tournamentId": 17}
-    pinnacle piac 10604 : 10605=3.04(aktív,2026-12-21T07:57) 10604=1.408(aktív,2026-12-21T07:57)
-    pinnacle piac 104 : 105=1.884(aktív,2026-12-20T22:33) 104=1.97(aktív,2026-12-20T22:33)
-    pinnacle piac 1066 : 1066=2.14(aktív,2026-12-21T07:57) 1067=1.781(aktív,2026-12-21T07:57)
-iroda-mezők: {'bookmakerIsActive': 'True', 'bookmakerFixtureId': '1641836167', 'fixturePath': 'https://www.pinnacle.com/en/e/e/e/1641836167', 'suspended': 'False', 'markets': '...'}
-egy ár teljes adata: {"players": {"0": {"active": true, "betslip": null, "bookmakerOutcomeId": "1642226410", "bookmakerChangedAt": null, "changedAt": "2026-12-21T07:57:56.722Z", "limit": 750.0, "playerName": null, "price": 5.8, "priceAmerican": "480", "priceFractional": "24/5", "mainLine": false, "exchangeMeta": null}}}
-kezdések: 2026-12-21T20:00:00.000Z ... 2027-01-10T16:30:00.000Z
-
-======== Foci (nagy ligák): bet365 oddsok (5 bajnokság) ========
-állapot: 200
-meccsek száma: 84
-meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
-leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('101', 84), ('106', 84), ('101919', 84), ('108', 84), ('10140', 84), ('1010', 84), ('10336', 84), ('10600', 84), ('104', 84), ('1012', 84), ('102462', 84), ('10608', 84), ('101902', 84), ('1016', 84), ('10214', 84), ('1014', 84), ('10592', 84), ('1018', 84), ('10137', 83), ('10616', 82), ('1068', 82), ('1076', 81), ('10143', 80), ('10134', 79), ('1060', 77)]
-- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 2825, "participant2Id": 2816, "tournamentId": 8}
-    bet365 piac 10180 : 10181=1.24(aktív,2026-12-21T07:14) 10180=3.9(aktív,2026-12-21T07:14)
-    bet365 piac 104943 : 104945=1.25(aktív,2026-12-20T18:10) 104943=4.33(aktív,2026-12-20T18:10) 104944=11.0(aktív,2026-12-20T18:10)
-    bet365 piac 101 : 102=3.8(aktív,2026-12-16T01:08) 103=3.75(aktív,2026-12-19T22:16) 101=1.9(aktív,2026-12-17T18:06)
-- 2026-12-21T20:00:00.000Z | státusz: 0 | {"participant1Id": 38, "participant2Id": 40, "tournamentId": 17}
-    bet365 piac 101239 : 101239=26.0(aktív,2026-12-21T02:06)
-    bet365 piac 101078 : 101078=5.0(aktív,2026-12-21T02:06) 101079=1.16(aktív,2026-12-21T02:06)
-    bet365 piac 101428 : 101429=2.62(aktív,2026-12-17T15:25) 101428=1.44(aktív,2026-12-17T15:25)
-- 2026-12-26T12:30:00.000Z | státusz: 0 | {"participant1Id": 40, "participant2Id": 34, "tournamentId": 17}
-    bet365 piac 1060 : 1061=1.2(aktív,2026-12-20T18:10) 1060=4.33(aktív,2026-12-20T18:10)
-    bet365 piac 10592 : 10592=10.0(aktív,2026-12-20T18:10) 10593=1.062(aktív,2026-12-20T18:10)
-    bet365 piac 1016 : 1017=1.04(aktív,2026-12-20T18:10) 1016=13.0(aktív,2026-12-20T18:10)
-- 2026-12-26T15:00:00.000Z | státusz: 0 | {"participant1Id": 48, "participant2Id": 41, "tournamentId": 17}
-    bet365 piac 1068 : 1068=1.8(aktív,2026-12-20T18:10) 1069=1.95(aktív,2026-12-20T18:10)
-    bet365 piac 102462 : 102494=501.0(zárt,2026-12-19T09:07) 102472=21.0(aktív,2026-12-20T18:10) 102463=3.6(aktív,2026-12-20T18:10) 102481=151.0(aktív,2026-12-20T18:10)
-    bet365 piac 1076 : 1077=4.5(aktív,2026-12-20T18:10) 1076=1.18(aktív,2026-12-20T18:10)
-iroda-mezők: {'bookmakerIsActive': 'True', 'bookmakerFixtureId': '204738950', 'fixturePath': 'https://www.bet365.com/#/AC/B1/C1/D8/E204738950/F3/I1/', 'suspended': 'False', 'markets': '...'}
-egy ár teljes adata: {"players": {"0": {"active": true, "betslip": null, "bookmakerOutcomeId": "481067643", "bookmakerChangedAt": null, "changedAt": "2026-12-21T07:14:04.093Z", "limit": null, "playerName": null, "price": 1.24, "priceAmerican": "-417", "priceFractional": "6/25", "mainLine": false, "exchangeMeta": null}}}
-kezdések: 2026-12-21T20:00:00.000Z ... 2027-01-17T19:45:00.000Z
-
-======== Jégkorong: pinnacle oddsok (5 bajnokság) ========
-állapot: 200
-meccsek száma: 18
-meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
-leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('151281', 18), ('153', 18), ('151347', 18), ('151287', 18), ('151', 18), ('151343', 18), ('1586', 17), ('1528', 17), ('1584', 14), ('1588', 14), ('1526', 13), ('1582', 12), ('151341', 12), ('1524', 9), ('151349', 9), ('1590', 7), ('151289', 6), ('1580', 5), ('151339', 5), ('15278', 5), ('151653', 5), ('151397', 5), ('152013', 5), ('151655', 5), ('151647', 5)]
-- 2026-12-21T18:45:00.000Z | státusz: 0 | {"participant1Id": 3894, "participant2Id": 3901, "tournamentId": 128}
-    pinnacle piac 1586 : 1586=1.645(aktív,2026-12-21T06:49) 1587=2.27(aktív,2026-12-21T06:49)
-    pinnacle piac 151281 : 151282=2.15(aktív,2026-12-21T06:49) 151281=1.746(aktív,2026-12-21T06:49)
-    pinnacle piac 153 : 154=4.16(aktív,2026-12-21T06:49) 155=2.86(aktív,2026-12-21T06:49) 153=2.08(aktív,2026-12-21T06:49)
-- 2026-12-21T19:00:00.000Z | státusz: 0 | {"participant1Id": 3693, "participant2Id": 3691, "tournamentId": 234}
-    pinnacle piac 15244 : 15245=3.76(aktív,2026-12-21T07:17) 15244=1.277(aktív,2026-12-21T07:17)
-    pinnacle piac 15278 : 15278=2.84(aktív,2026-12-21T07:17) 15279=1.409(aktív,2026-12-21T07:17)
-    pinnacle piac 1590 : 1590=1.591(aktív,2026-12-21T07:17) 1591=2.38(aktív,2026-12-21T07:17)
-- 2026-12-22T00:00:00.000Z | státusz: 0 | {"participant1Id": 3687, "participant2Id": 3695, "tournamentId": 234}
-    pinnacle piac 151343 : 151344=1.632(aktív,2026-12-21T07:55) 151343=2.32(aktív,2026-12-21T07:55)
-    pinnacle piac 15464 : 15469=5.0(aktív,2026-12-20T19:38) 15467=3.9(aktív,2026-12-20T19:38) 15468=3.9(aktív,2026-12-20T19:38) 15466=4.7(aktív,2026-12-20T19:38)
-    pinnacle piac 151713 : 151714=3.31(aktív,2026-12-20T19:38) 151713=1.332(aktív,2026-12-20T19:38)
-- 2026-12-22T00:00:00.000Z | státusz: 0 | {"participant1Id": 3699, "participant2Id": 3683, "tournamentId": 234}
-    pinnacle piac 151343 : 151344=1.436(aktív,2026-12-21T01:32) 151343=2.81(aktív,2026-12-21T01:32)
-    pinnacle piac 152023 : 152024=1.531(aktív,2026-12-21T01:32) 152023=2.51(aktív,2026-12-21T01:32)
-    pinnacle piac 15346 : 15347=1.534(aktív,2026-12-21T06:19) 15346=2.5(aktív,2026-12-21T06:19)
-iroda-mezők: {'bookmakerIsActive': 'True', 'bookmakerFixtureId': '1642228315', 'fixturePath': 'https://www.pinnacle.com/en/e/e/e/1642228315', 'suspended': 'False', 'markets': '...'}
-egy ár teljes adata: {"players": {"0": {"active": true, "betslip": null, "bookmakerOutcomeId": "0.0/home", "bookmakerChangedAt": "2026-12-21T06:49:13.350Z", "changedAt": "2026-12-21T06:49:13.785Z", "limit": 96.0, "playerName": null, "price": 1.645, "priceAmerican": "-155", "priceFractional": "20/31", "mainLine": false, "exchangeMeta": null}}}
-kezdések: 2026-12-21T18:45:00.000Z ... 2026-12-23T19:00:00.000Z
-
-======== Jégkorong: bet365 oddsok (5 bajnokság) ========
-állapot: 200
-meccsek száma: 18
-meccs kulcsai: ['fixtureId', 'participant1Id', 'participant2Id', 'sportId', 'tournamentId', 'seasonId', 'statusId', 'hasOdds', 'startTime', 'trueStartTime', 'trueEndTime', 'updatedAt', 'bookmakerOdds']
-leggyakoribb piac-azonosítók (azonosító: hány meccsnél): [('151278', 18), ('153', 18), ('151287', 18), ('151281', 18), ('151', 18), ('15174', 17), ('151343', 16), ('15228', 16), ('151347', 15), ('15240', 14), ('15178', 14), ('15376', 13), ('15338', 13), ('15384', 13), ('151476', 13), ('15342', 13), ('15190', 13), ('15548', 13), ('15166', 13), ('15380', 13), ('15170', 13), ('15350', 13), ('15182', 13), ('15346', 13), ('151276', 13)]
-- 2026-12-21T18:45:00.000Z | státusz: 0 | {"participant1Id": 3894, "participant2Id": 3901, "tournamentId": 128}
-    bet365 piac 15376 : 15377=1.85(aktív,2026-12-20T10:31) 15376=1.85(aktív,2026-12-20T10:31)
-    bet365 piac 151347 : 151348=3.0(aktív,2026-12-20T10:31) 151347=1.33(aktív,2026-12-20T10:31)
-    bet365 piac 15240 : 15241=3.75(aktív,2026-12-20T11:10) 15240=1.22(aktív,2026-12-20T11:10)
-- 2026-12-21T19:00:00.000Z | státusz: 0 | {"participant1Id": 3693, "participant2Id": 3691, "tournamentId": 234}
-    bet365 piac 151347 : 151347=1.48(aktív,2026-12-21T02:03) 151348=2.55(aktív,2026-12-21T02:03)
-    bet365 piac 151476 : 151499=13.0(aktív,2026-12-21T02:03) 151498=10.5(aktív,2026-12-21T02:03) 151478=13.0(aktív,2026-12-21T02:03) 151489=13.5(aktív,2026-12-21T02:03)
-    bet365 piac 151291 : 151291=3.25(aktív,2026-12-21T02:03) 151292=1.3(aktív,2026-12-21T02:03)
-- 2026-12-22T00:00:00.000Z | státusz: 0 | {"participant1Id": 3687, "participant2Id": 3695, "tournamentId": 234}
-    bet365 piac 15244 : 15245=7.25(aktív,2026-12-20T22:22) 15244=1.076(aktív,2026-12-20T22:22)
-    bet365 piac 15338 : 15339=6.5(aktív,2026-12-20T22:04) 15338=1.1(aktív,2026-12-20T22:04)
-    bet365 piac 151369 : 151370=2.55(aktív,2026-12-21T02:03) 151369=1.47(aktív,2026-12-21T02:03)
-- 2026-12-22T00:00:00.000Z | státusz: 0 | {"participant1Id": 3699, "participant2Id": 3683, "tournamentId": 234}
-    bet365 piac 15244 : 15244=1.15(aktív,2026-12-21T03:57) 15245=4.75(aktív,2026-12-21T03:57)
-    bet365 piac 15368 : 15368=1.033(aktív,2026-12-21T04:12) 15369=9.75(aktív,2026-12-21T03:57)
-    bet365 piac 15338 : 15339=4.2(aktív,2026-12-21T00:01) 15338=1.2(aktív,2026-12-21T00:01)
-iroda-mezők: {'bookmakerIsActive': 'True', 'bookmakerFixtureId': '206258061', 'fixturePath': 'https://www.bet365.com/#/AC/B17/C21181645/D19/E27497506/F19/', 'suspended': 'False', 'markets': '...'}
-egy ár teljes adata: {"players": {"0": {"active": true, "betslip": null, "bookmakerOutcomeId": "749754114", "bookmakerChangedAt": null, "changedAt": "2026-12-20T10:31:16.074Z", "limit": null, "playerName": null, "price": 1.85, "priceAmerican": "-118", "priceFractional": "17/20", "mainLine": true, "exchangeMeta": null}}}
-kezdések: 2026-12-21T18:45:00.000Z ... 2026-12-23T19:00:00.000Z
-
-======== Kész ========
-felhasznált hívás: 8
+felhasznált fizetős hívás: 4
