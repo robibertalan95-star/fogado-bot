@@ -801,7 +801,8 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
                            "pick": side, "point": point,
                            "commence": kick.strftime("%Y-%m-%dT%H:%MZ"),
                            "odds": round(price, 2), "min_odds": round((1 + e_lo) / p, 2),
-                           "p_open": round(p, 4), "p_close": None})
+                           "p_open": round(p, 4), "p_close": None,
+                           **({"home": home, "away": ev.get("away_team", "")} if is_op(sport) else {})})
 
 
 def shadow_close(state, now):
