@@ -1,162 +1,109 @@
 """
-OddsPapi felderítő: egyszer kell lefuttatni. Megnézi, mit enged az ingyenes
-csomag (sportok, bajnokságok, TippmixPro, Pinnacle), és milyen az adatok
-formája. Az eredményt a felderites.txt fájlba írja. A kulcsot sehova nem írja ki.
-Kb. 6-8 lekérést használ a havi keretből.
+OddsPapi felderítő, 4. kör: a bot új OddsPapi-részének próbája valódi adatokon.
+Nem küld Telegram-üzenetet, és nem írja a data.json-t. Kb. 4 lekérést használ.
+Az eredményt a felderites.txt fájlba írja. A kulcsot sehova nem írja ki.
 """
 import json
 import os
-import urllib.error
-import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta, timezone
 
+import bot
+
 KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
-BASE = "https://api.oddspapi.io/v4"
 OUT = []
 
 
-def clean(s):
-    s = str(s)
-    return s.replace(KEY, "***") if KEY else s
-
-
 def log(*a):
-    line = " ".join(clean(x) for x in a)
+    line = " ".join(str(x) for x in a)
+    if KEY:
+        line = line.replace(KEY, "***")
     print(line)
     OUT.append(line)
 
 
-def get(path, **params):
-    params["apiKey"] = KEY
-    url = f"{BASE}{path}?{urllib.parse.urlencode(params)}"
-    try:
-        with urllib.request.urlopen(url, timeout=40) as r:
-            body = r.read().decode("utf-8", errors="ignore")
-            heads = {k: v for k, v in r.headers.items() if "limit" in k.lower() or "remaining" in k.lower()}
-            return r.status, json.loads(body), heads
-    except urllib.error.HTTPError as e:
-        try:
-            body = e.read().decode("utf-8", errors="ignore")[:400]
-        except Exception:
-            body = ""
-        return e.code, clean(body), {}
-    except Exception as e:
-        return None, clean(e), {}
-
-
-def shape(x, depth=0, maxd=6):
-    """Rövid leírás az adat szerkezetéről (kulcsok, első elemek)."""
+def shape(x, depth=0, maxd=7):
     pad = "  " * depth
     if depth > maxd:
         return pad + "…"
     if isinstance(x, dict):
         keys = list(x.keys())
-        lines = [pad + f"{{{len(keys)} kulcs: {', '.join(map(str, keys[:12]))}{' …' if len(keys) > 12 else ''}}}"]
-        for k in keys[:2]:
+        lines = [pad + f"{{{len(keys)} kulcs: {', '.join(map(str, keys[:8]))}{' …' if len(keys) > 8 else ''}}}"]
+        k = keys[0] if keys else None
+        if k is not None:
             v = x[k]
-            if isinstance(v, (dict, list)):
-                lines.append(pad + f"  [{k}] ->")
-                lines.append(shape(v, depth + 2, maxd))
-            else:
-                lines.append(pad + f"  {k} = {str(v)[:60]}")
+            lines.append(pad + f"  [{k}] ->")
+            lines.append(shape(v, depth + 1, maxd) if isinstance(v, (dict, list)) else pad + "  " + str(v)[:80])
         return "\n".join(lines)
     if isinstance(x, list):
-        lines = [pad + f"[lista, {len(x)} elem]"]
-        if x:
-            lines.append(shape(x[0], depth + 1, maxd))
-        return "\n".join(lines)
+        return "\n".join([pad + f"[lista, {len(x)} elem]"] + ([shape(x[-1], depth + 1, maxd)] if x else []))
     return pad + str(x)[:80]
 
 
-def section(title):
-    log("")
-    log("=" * 8, title, "=" * 8)
-
-
 def main():
-    log("OddsPapi felderítés", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
-    if not KEY:
-        log("HIBA: nincs ODDSPAPI_KEY titok beállítva a GitHubon.")
-        return
-
-    section("1. Fiók / csomag")
-    st, data, heads = get("/account")
-    log("állapot:", st, "| fejlécek:", heads)
-    log(json.dumps(data, ensure_ascii=False)[:1500] if not isinstance(data, str) else data)
-
-    section("2. Sportok")
-    st, sports, _ = get("/sports")
-    log("állapot:", st)
-    if isinstance(sports, list):
-        for s in sports:
-            name = str(s.get("sportName", s.get("slug", ""))).lower()
-            if any(w in name for w in ("soccer", "football", "basket", "hockey", "tennis")):
-                log(" ", s.get("sportId"), "-", s.get("sportName", s.get("slug")))
-    else:
-        log(sports)
-
-    section("3. Foci bajnokságok (az első 60, ahol van közelgő meccs)")
-    st, tours, _ = get("/tournaments", sportId=10)
-    log("állapot:", st)
-    tid_pl = None
-    if isinstance(tours, list):
-        busy = [t for t in tours if (t.get("upcomingFixtures") or 0) + (t.get("futureFixtures") or 0) > 0]
-        for t in busy[:60]:
-            log(" ", t.get("tournamentId"), "|", t.get("categoryName"), "-", t.get("tournamentName"),
-                "| közelgő:", t.get("upcomingFixtures"), t.get("futureFixtures"))
-            if t.get("tournamentSlug") == "premier-league" and t.get("categorySlug") == "england":
-                tid_pl = t.get("tournamentId")
-        log("összes foci bajnokság:", len(tours), "| közelgő meccses:", len(busy))
-    else:
-        log(tours)
-    tid_pl = tid_pl or 17
-
-    for book in ("tippmixpro", "pinnacle"):
-        section(f"4. Oddsok: Premier League, {book}")
-        st, odds, heads = get("/odds-by-tournaments", tournamentIds=tid_pl, bookmaker=book)
-        log("állapot:", st, "| fejlécek:", heads)
-        if isinstance(odds, list):
-            log("meccsek száma:", len(odds))
-            if odds:
-                log(shape(odds[0]))
-                bo = odds[0].get("bookmakerOdds", {})
-                for slug, b in list(bo.items())[:1]:
-                    mk = b.get("markets", {})
-                    log("piac-azonosítók (első 15):", list(mk.keys())[:15])
-                    m101 = mk.get("101")
-                    if m101:
-                        for oid, o in m101.get("outcomes", {}).items():
-                            p = o.get("players", {}).get("0", {})
-                            log("  101-es piac, kimenet", oid, "ár:", p.get("price"),
-                                "| betslip:", str(p.get("betslip"))[:120])
-                    log("fixturePath:", str(b.get("fixturePath"))[:150])
-        elif isinstance(odds, dict):
-            log(shape(odds))
-        else:
-            log(odds)
-
-    section("5. Meccsek névvel (fixtures)")
     now = datetime.now(timezone.utc)
-    st, fx, _ = get("/fixtures", sportId=10, tournamentId=tid_pl,
-                    **{"from": now.strftime("%Y-%m-%d"), "to": (now + timedelta(days=4)).strftime("%Y-%m-%d")})
-    log("állapot:", st)
-    log(shape(fx) if not isinstance(fx, str) else fx)
+    log("OddsPapi felderítés, 4. kör", now.strftime("%Y-%m-%d %H:%M UTC"))
+    op = {"month": now.strftime("%Y-%m"), "used": 0}
+    opi = bot.OpApi(KEY, op, 6)
 
-    section("6. Csapatnevek (participants)")
-    st, pa, _ = get("/participants", sportId=10)
+    log("\n== 1. Lezárt Premier League meccsek ==")
+    st, fx = opi.get("/fixtures", tournamentId=17, statusId=2,
+                     **{"from": (now - timedelta(days=4)).strftime("%Y-%m-%d"), "to": now.strftime("%Y-%m-%d")})
     log("állapot:", st)
-    if isinstance(pa, (list, dict)):
-        log(shape(pa, maxd=3))
-    else:
-        log(pa)
+    if not isinstance(fx, list) or not fx:
+        log(str(fx)[:300])
+        return
+    f0 = fx[0]
+    log({k: f0.get(k) for k in ("fixtureId", "participant1Name", "participant2Name", "startTime", "statusId")})
+    fid, start = f0["fixtureId"], bot.parse_iso(f0["startTime"])
+    home, away = f0.get("participant1Name"), f0.get("participant2Name")
 
-    section("Kész")
+    log("\n== 2. Záró odds (historical-odds, ingyenes) ==")
+    st, hist = opi.get("/historical-odds", paid=False, fixtureId=fid, bookmakers="pinnacle")
+    log("állapot:", st, "| méret:", len(json.dumps(hist)) if not isinstance(hist, str) else hist[:200])
+    if not isinstance(hist, str):
+        log(shape(hist))
+        for pick in (home, "Draw", away):
+            log("záró valós esély,", pick, ":", bot.op_pick_prob(hist, fid, "soccer", "h2h", pick, None, home, away, start))
+        log("2,5 gól felett:", bot.op_pick_prob(hist, fid, "soccer", "totals", "Over", 2.5, home, away, start))
+
+    log("\n== 3. Eredmény (settlements) ==")
+    st, se = opi.get("/settlements", fixtureId=fid, outcomeId=101)
+    log("állapot:", st)
+    log(shape(se) if not isinstance(se, str) else se[:300])
+    o = bot.op_dig(bot.op_dig(se, 101, "markets"), 101, "outcomes")
+    log("hazai győzelem eredménye:", (bot.op_dig(o, 0, "players") or {}).get("result") if isinstance(se, dict) else "-")
+
+    log("\n== 4. Élő oddsok átalakítása (jégkorong csoport) ==")
+    g = next(g for g in bot.OP_GROUPS if g["id"] == "hoki")
+    tids = ",".join(str(t) for t in g["t"])
+    st, pin = opi.get("/odds-by-tournaments", tournamentIds=tids, bookmaker="pinnacle")
+    st2, soft = opi.get("/odds-by-tournaments", tournamentIds=tids, bookmaker="bet365")
+    log("állapot:", st, st2)
+    soft = {x.get("fixtureId"): x for x in soft} if isinstance(soft, list) else {}
+    n = ok = 0
+    for x in (pin if isinstance(pin, list) else [])[:40]:
+        names = {str(x["participant1Id"]): f"H{x['participant1Id']}", str(x["participant2Id"]): f"V{x['participant2Id']}"}
+        ev = bot.op_event(x, "icehockey", x, soft.get(x.get("fixtureId")), names, now)
+        if not ev:
+            continue
+        n += 1
+        offer = bot.event_offer(ev, now)
+        if offer:
+            ok += 1
+            fp, info, best = offer
+            if ok <= 3:
+                log(" ", ev["commence_time"], "| valós esélyek:", {k: round(v, 3) for k, v in fp.items()},
+                    "| bet365:", {k: v[0] for k, v in best.items()})
+    log(f"átalakított meccs: {n}, ebből értékelhető (van Pinnacle-ár): {ok}")
+    log("\nfelhasznált fizetős hívás:", op["used"])
 
 
 if __name__ == "__main__":
     try:
         main()
+    except Exception as e:
+        import traceback
+        log("HIBA:", traceback.format_exc())
     finally:
         with open("felderites.txt", "w", encoding="utf-8") as f:
             f.write("\n".join(OUT) + "\n")

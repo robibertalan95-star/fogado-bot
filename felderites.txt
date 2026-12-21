@@ -1,109 +1,31 @@
-OddsPapi felderítés 2026-12-17 18:11 UTC
+OddsPapi felderítés, 4. kör 2026-12-21 08:37 UTC
 
-======== 1. Fiók / csomag ========
-állapot: 200 | fejlécek: {}
-{"api_key": "***", "created_at": "2026-12-17T17:55:57.744216+00:00", "language_code": "en", "language_name": "English", "email": "robibertalan95@gmail.com", "email_verified": true, "current_subscription_id": "4b47ee5c-662a-43be-8f22-b1611c6d517f", "customer_segment": "user", "subscriptions": [{"subscription_id": "4b47ee5c-662a-43be-8f22-b1611c6d517f", "currency": "USD", "price": null, "valid_from": "2026-12-17T17:55:57.744216+00:00", "valid_until": null, "auto_renew": false, "is_active": true, "created_at": "2026-12-17T17:55:57.744216+00:00", "bookmakers": {"betnacional": {"has_live_odds": false, "has_player_props": true}, "betano.mx": {"has_live_odds": false, "has_player_props": true}, "gamebookers": {"has_live_odds": false, "has_player_props": true}, "blaze.bet.br": {"has_live_odds": false, "has_player_props": true}, "888sport.es": {"has_live_odds": false, "has_player_props": true}, "admiralbet.ba": {"has_live_odds": false, "has_player_props": true}, "bet365.de": {"has_live_odds": false, "has_player_props": true}, "betsson.it": {"has_live_odds": false, "has_player_props": true}, "7bet.co.uk": {"has_live_odds": false, "has_player_props": true}, "unibet": {"has_live_odds": false, "has_player_props": true}, "spelet.lv": {"has_live_odds": false, "has_player_props": true}, "betnation.nl": {"has_live_odds": false, "has_player_props": true}, "pokerstars.es": {"has_live_odds": false, "has_player_props": true}, "superbet.rs": {"has_live_odds": false,
-
-======== 2. Sportok ========
+== 1. Lezárt Premier League meccsek ==
 állapot: 200
-  10 - Soccer
-  11 - Basketball
-  12 - Tennis
-  14 - American Football
-  15 - Ice Hockey
-  25 - Table Tennis
-  32 - Field hockey
-  35 - Basketball 3x3
-  36 - Beach Soccer
-  43 - Rink Hockey
-  44 - Soccer Specials
-  45 - Gaelic Football
-  54 - eSoccer
-  55 - eBasketball
+{'fixtureId': 'id1000001772221500', 'participant1Name': 'Brentford FC', 'participant2Name': 'Newcastle United', 'startTime': '2026-12-19T12:30:00.000Z', 'statusId': 2}
 
-======== 3. Foci bajnokságok (az első 60, ahol van közelgő meccs) ========
+== 2. Záró odds (historical-odds, ingyenes) ==
+állapot: 200 | méret: 6172778
+{2 kulcs: fixtureId, bookmakers}
+  [fixtureId] ->
+  id1000001772221500
+záró valós esély, Brentford FC : 0.4836475082916999
+záró valós esély, Draw : 0.2530332927494857
+záró valós esély, Newcastle United : 0.2633191989588144
+2,5 gól felett: 0.5926294820717132
+
+== 3. Eredmény (settlements) ==
 állapot: 200
-  7 | International Clubs - UEFA Champions League | közelgő: 0 36
-  8 | Spain - LaLiga | közelgő: 1 227
-  9 | Belgium - Challenger Pro League | közelgő: 2 118
-  17 | England - Premier League | közelgő: 0 240
-  18 | England - Championship | közelgő: 1 311
-  19 | England - FA Cup | közelgő: 0 63
-  20 | Norway - Eliteserien | közelgő: 0 8
-  21 | England - EFL Cup | közelgő: 0 8
-  23 | Italy - Serie A | közelgő: 1 239
-  24 | England - League One | közelgő: 0 342
-  25 | England - League Two | közelgő: 0 339
-  29 | Norway - NM Cup | közelgő: 0 2
-  34 | France - Ligue 1 | közelgő: 1 192
-  35 | Germany - Bundesliga | közelgő: 1 197
-  36 | Scotland - Premiership | közelgő: 0 97
-  37 | Netherlands - Eredivisie | közelgő: 0 171
-  38 | Belgium - Pro League | közelgő: 1 188
-  39 | Denmark - Superliga | közelgő: 0 30
-  42 | Germany Amateur - Regionalliga North | közelgő: 1 120
-  44 | Germany - 2. Bundesliga | közelgő: 2 178
-  45 | Austria - Bundesliga | közelgő: 1 41
-  47 | Denmark - 1. Division | közelgő: 0 30
-  52 | Turkiye - Super Lig | közelgő: 1 179
-  53 | Italy - Serie B | közelgő: 0 220
-  54 | Spain - LaLiga 2 | közelgő: 1 274
-  65 | Denmark - 2nd Division | közelgő: 0 36
-  76 | Denmark - DBU Pokalen | közelgő: 0 4
-  80 | Sweden - Svenska Cup | közelgő: 0 48
-  91 | Russia - Russian Cup | közelgő: 0 12
-  96 | Turkiye - Turkiye Kupasi | közelgő: 0 16
-  97 | Turkiye Amateur - 2. Lig | közelgő: 0 323
-  98 | Turkiye - 1. Lig | közelgő: 1 210
-  101 | Japan - J.League Cup | közelgő: 0 4
-  131 | Netherlands - Eerste Divisie | közelgő: 10 192
-  135 | Austria - 2. Liga | közelgő: 4 116
-  136 | Australia - A-League | közelgő: 0 121
-  142 | Germany Amateur - Oberliga Baden-Wurttemberg | közelgő: 0 136
-  145 | Germany Amateur - Oberliga NOFV North | közelgő: 1 135
-  146 | Germany Amateur - Oberliga Westfalen | közelgő: 2 160
-  150 | Germany Amateur - Oberliga NOFV South | közelgő: 1 126
-  152 | Romania - Superliga | közelgő: 1 95
-  154 | Montenegro - 1. CFL | közelgő: 0 1
-  155 | Argentina - Primera LPF | közelgő: 0 1
-  166 | Austria Amateur - Regionalliga Ost | közelgő: 0 120
-  167 | Austria Amateur - Regionalliga West | közelgő: 0 104
-  170 | Croatia - HNL | közelgő: 0 100
-  171 | Cyprus - 1st Division | közelgő: 0 91
-  172 | Czechia - 1. Liga | közelgő: 0 104
-  173 | England - National League | közelgő: 0 296
-  174 | England Amateur - National League South | közelgő: 0 311
-  176 | England Amateur - National League North | közelgő: 0 305
-  182 | France - Ligue 2 | közelgő: 5 175
-  183 | France - Ligue 3 | közelgő: 0 179
-  184 | Germany Amateur - Hessenliga | közelgő: 0 120
-  185 | Greece - Super League | közelgő: 0 93
-  186 | Greece - Super League 2 | közelgő: 0 128
-  187 | Hungary - NB I | közelgő: 0 102
-  196 | Japan - J1 League | közelgő: 0 203
-  199 | North Macedonia - 1. MFL | közelgő: 1 4
-  200 | Northern Ireland - Premiership | közelgő: 1 82
-összes foci bajnokság: 2013 | közelgő meccses: 519
+{2 kulcs: fixtureId, markets}
+  [fixtureId] ->
+  id1000001772221500
+hazai győzelem eredménye: LOSE
 
-======== 4. Oddsok: Premier League, tippmixpro ========
-állapot: 403 | fejlécek: {}
-{"error":{"message":"Restricted bookmaker(s).","code":"RESTRICTED_ACCESS","details":"Restricted bookmakers: tippmixpro. You do not have access to these bookmakers."}}
+== 4. Élő oddsok átalakítása (jégkorong csoport) ==
+állapot: 200 200
+  2026-12-21T18:45:00.000Z | valós esélyek: {'h2h|H3894|': 0.57, 'h2h|V3901|': 0.43} | bet365: {'h2h|H3894|': 1.65, 'h2h|V3901|': 2.15}
+  2026-12-22T00:05:00.000Z | valós esélyek: {'h2h|H45173|': 0.51, 'h2h|V45170|': 0.49} | bet365: {'h2h|H45173|': 1.76, 'h2h|V45170|': 1.91}
+  2026-12-22T18:45:00.000Z | valós esélyek: {'h2h|H3895|': 0.643, 'h2h|V3906|': 0.357} | bet365: {'h2h|H3895|': 1.5, 'h2h|V3906|': 2.5}
+átalakított meccs: 14, ebből értékelhető (van Pinnacle-ár): 14
 
-======== 4. Oddsok: Premier League, pinnacle ========
-állapot: 429 | fejlécek: {}
-{"error":{"message":"You are being rate limited. Please wait before making more requests to this endpoint.","code":"RATE_LIMITED","details":"Please wait 0.37 seconds before making another request to /v4/odds-by-tournaments.","retryAfter":"0.37 seconds","retryMs":372}}
-
-======== 5. Meccsek névvel (fixtures) ========
-állapot: 200
-[lista, 9 elem]
-  {25 kulcs: fixtureId, participant1Id, participant2Id, sportId, tournamentId, seasonId, statusId, hasOdds, startTime, trueStartTime, trueEndTime, updatedAt …}
-    fixtureId = id1000001772221500
-    participant1Id = 50
-
-======== 6. Csapatnevek (participants) ========
-állapot: 200
-{20841 kulcs: 372794, 22556, 55603, 307358, 626414, 1275232, 452989, 460693, 1193607, 1237579, 4775, 43205 …}
-  372794 = Millwall Lionesses LFC
-  22556 = Serbia U19
-
-======== Kész ========
+felhasznált fizetős hívás: 4
