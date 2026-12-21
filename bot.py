@@ -39,10 +39,10 @@ jégkorong, röplabda), Pinnacle + bet365 oddsokkal. A záró Pinnacle-oddsot a 
 ingyen lekéri (historical-odds), így minden tipp CLV-je pontosan mérhető.
 A havi keretet magától osztja be (OP_MONTHLY), sosem lépi túl.
 
-HARMADIK FORRÁS (PinnFeed, ingyenes, napi 1000 hívás, foci + tenisz): csak Pinnacle-árak.
+HARMADIK FORRÁS (PinnFeed, ingyenes, napi 1000 hívás, tenisz): csak Pinnacle-árak.
 Ebből (1) a már futó tippek kezdés előtti Pinnacle-esélyét frissíti Odds API-kredit nélkül
 (pontosabb CLV, és a kredit új ligákra marad), (2) az értéklistára felteszi azokat a
-foci- és teniszmeccseket, amelyeket a bot más forrásból nem lát (minimum oddsszal).
+teniszmeccseket, amelyeket a bot más forrásból nem lát (minimum oddsszal).
 
 TELEGRAM: futásonként legfeljebb 5 tipp, este napi összefoglaló. A tippek
 eredményét és CLV-jét magától követi.
@@ -180,9 +180,9 @@ OP_MK = {
     "tennis": {"h2h": (121, [121, 122])},
     "volleyball": {"h2h": (231, [231, 232])},   # győztes (a meccs)
 }
-# HARMADIK FORRÁS: PinnFeed (ingyenes: napi 1000 hívás, 2 sport, 30 mp késés). Kulcs: PINNFEED_KEY titok.
+# HARMADIK FORRÁS: PinnFeed (ingyenes: napi 1000 hívás, 1 sport, 30 mp késés). Kulcs: PINNFEED_KEY titok.
 PF_API = "https://pinnfeed.io"
-PF_SPORTS = ("soccer", "tennis")   # a PinnFeed felületén is ezt a 2 sportot kell kiválasztani
+PF_SPORTS = ("tennis",)   # a PinnFeed felületén is ezt kell kiválasztani (az ingyenes csomagban 1 sport)
 PF_DAILY_MAX = 900        # napi hívás-plafon (a keret 1000)
 PF_PAGE = 1000            # meccs/lekérés
 PF_MAX_PAGES = 3          # sportonként legfeljebb ennyi oldal
@@ -1690,7 +1690,7 @@ def main():
         pf_events = pf_fetch(state, now)
         pf_covered, pf_n = pf_update_close(state, pf_events, now)
         if pf_events:
-            state["notes"].append(f"PinnFeed: {len(pf_events)} foci-/teniszmeccs, {pf_n} tipp záró esélye frissítve; "
+            state["notes"].append(f"PinnFeed: {len(pf_events)} meccs, {pf_n} tipp záró esélye frissítve; "
                                   f"ma {state['pf']['used']}/{PF_DAILY_MAX} hívás.")
     except Exception as e:
         state["notes"].append(f"PinnFeed hiba: {str(e)[:200]}")
