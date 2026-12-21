@@ -1393,8 +1393,8 @@ def pf_parse(raw, now):
         start = parse_iso(str(e.get("startTime", "")))
         if kind not in PF_SPORTS or not start or start <= now or e.get("live") or e.get("special"):
             continue
-        if not e.get("home") or not e.get("away"):
-            continue
+        if not e.get("home") or not e.get("away") or str(e.get("units") or "Regular") != "Regular":
+            continue   # szöglet-, lap- stb. "álmeccsek" kimaradnak
         h2h, tot, lim = {}, {}, 0
         for m in e.get("markets") or []:
             if m.get("live") or m.get("alternate") or (m.get("period") not in (0, None)):
