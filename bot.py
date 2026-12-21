@@ -33,6 +33,12 @@ BIZTONSÁG (szándékosan szigorúbb, mint az 5. változat):
   - vesztés után nincs tétemelés
   - a hendikep/gólszám tipp csak PONTOSAN ugyanarra a vonalra érvényes
 
+MÁSODIK FORRÁS (OddsPapi, ingyenes, havi 250 hívás): más bajnokságok és sportok
+(magyar NB I, kisebb európai focibajnokságok, BL, NCAA-kosár, AHL- és európai
+jégkorong), Pinnacle + bet365 oddsokkal. A záró Pinnacle-oddsot a meccs után
+ingyen lekéri (historical-odds), így minden tipp CLV-je pontosan mérhető.
+A havi keretet magától osztja be (OP_MONTHLY), sosem lépi túl.
+
 TELEGRAM: futásonként legfeljebb 5 tipp, este napi összefoglaló. A tippek
 eredményét és CLV-jét magától követi.
 
@@ -43,8 +49,11 @@ import csv
 import difflib
 import io
 import json
+import math
 import os
+import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -64,7 +73,7 @@ HIST_MIN_BETS = 40        # foci: ennyi múltbeli fogadás kell a döntéshez
 LIVE_MIN_BETS = 30        # élő: ennyi mért (próba)fogadás kell a döntéshez
 LOOKAHEAD_HOURS = 48      # ennyi órán belül kezdődő eseményekre fogad
 VALUE_HOURS = 36          # értéklista: ennyi órán belül kezdődő események
-VALUE_MAX_ROWS = 120      # értéklista: legfeljebb ennyi sor
+VALUE_MAX_ROWS = 200      # értéklista: legfeljebb ennyi sor
 STALE_MINUTES = 90        # ennél régebbi oddsokat nem vesz figyelembe
 RUNS_PER_DAY = 3          # a run.yml szerint
 DEFAULT_BUDGET = 6        # kredit futásonként, ha még nem tudjuk a keretet
@@ -126,6 +135,42 @@ SHADOW = [
 ]
 SHADOW_MIN_N = 10         # ennyi mért tipp alatt az összefoglaló nem nevez meg "legjobbat"
 SHADOW_MAX_OPEN = 400     # biztonsági plafon a nyitott árnyéktippekre (data.json mérete)
+# MÁSODIK FORRÁS: OddsPapi (ingyenes csomag: havi 250 hívás). A kulcs: ODDSPAPI_KEY titok.
+# Csak olyan bajnokságok, amelyeket a The Odds API-ból NEM kérünk le (így nincs dupla tipp).
+OP_MONTHLY = 250          # havi hívás-keret
+OP_RESERVE = 10           # ennyit mindig félretesz (biztonsági tartalék)
+OP_START_USED = {"2026-12": 45}   # ebben a hónapban a felderítő futások már ennyit elhasználtak
+OP_SOFT_BOOK = "bet365"   # ehhez az irodához hasonlít (a TippmixPro oddsait nem látjuk)
+OP_REFETCH_HOURS = 8      # egy csoportot ennyi órán belül nem kér le újra
+OP_EMPTY_HOURS = 72       # ha egy csoportban nincs meccs (pl. téli szünet), ennyi ideig pihen
+OP_CLOSE_PER_RUN = 25     # záró odds lekérése (ingyenes, de lassú: 3 mp/hívás) futásonként
+OP_GROUPS = [             # egy hívás = egy iroda x max. 5 bajnokság
+    {"id": "kosar", "kind": "basketball", "t": {
+        648: "NCAA (egyetemi kosár)", 21384: "NCAA női (kosár)", 1189: "Francia LNB Elite 2 (kosár)",
+        48539: "Francia Nationale 1 (kosár)", 1680: "Argentin LNB (kosár)"}},
+    {"id": "hoki", "kind": "icehockey", "t": {
+        844: "AHL (jégkorong)", 128: "Svájci National League (jégkorong)", 267: "Német DEL2 (jégkorong)",
+        14361: "WHL (jégkorong)", 30398: "QMJHL (jégkorong)"}},
+    {"id": "foci_a", "kind": "soccer", "t": {
+        187: "Magyar NB I", 45: "Osztrák Bundesliga", 39: "Dán Superliga",
+        172: "Cseh 1. liga", 170: "Horvát HNL"}},
+    {"id": "foci_b", "kind": "soccer", "t": {
+        131: "Holland Eerste Divisie", 9: "Belga Challenger Pro League", 135: "Osztrák 2. Liga",
+        152: "Román Superliga", 171: "Ciprusi 1. osztály"}},
+    {"id": "foci_c", "kind": "soccer", "t": {
+        7: "Bajnokok Ligája", 173: "Angol National League", 136: "Ausztrál A-League",
+        98: "Török 1. Lig", 200: "Északír Premiership"}},
+]
+OP_SPORT_ID = {"soccer": 10, "basketball": 11, "tennis": 12, "icehockey": 15}
+# OddsPapi piac-azonosítók: piac -> (marketId, [kimenet-azonosítók]); 1X2: hazai, döntetlen, vendég
+OP_MK = {
+    "soccer": {"h2h": (101, [101, 102, 103]),
+               "totals": {0.5: (106, [106, 107]), 1.5: (108, [108, 109]), 2.5: (1010, [1010, 1011]),
+                          3.5: (1012, [1012, 1013]), 4.5: (1014, [1014, 1015])}},
+    "basketball": {"h2h": (111, [111, 112])},   # győztes, hosszabbítással
+    "icehockey": {"h2h": (151, [151, 152])},    # győztes, hosszabbítással és büntetőkkel
+    "tennis": {"h2h": (121, [121, 122])},
+}
 # ---------------------------------------------
 
 FD_URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
@@ -230,6 +275,15 @@ def map_team(name, names):
 # ---------- piacok, vonalak, kimenetek ----------
 def is_soccer(sport):
     return sport.startswith("soccer_")
+
+
+def is_op(sport):
+    """Az OddsPapi-ból jövő bajnokság (pl. soccer_op_187)."""
+    return "_op_" in sport
+
+
+def op_kind(sport):
+    return sport.split("_op_", 1)[0]
 
 
 def markets_for(sport):
@@ -760,6 +814,10 @@ def shadow_close(state, now):
         if kick and kick > now:
             still.append(t)
             continue
+        # OddsPapi: a záró oddsot a meccs után kapjuk meg (historical-odds), addig vár
+        if is_op(t["sport"]) and not t.get("close_final") and kick and now - kick < timedelta(days=3):
+            still.append(t)
+            continue
         s = sh["stats"].setdefault(t["sid"], {"n": 0, "clv": 0.0, "clv_mkt": 0.0, "lost": 0})
         if t.get("p_close"):
             s["n"] += 1
@@ -908,6 +966,341 @@ def void_old(state, now):
         else:
             still.append(b)
     state["open_bets"] = still
+
+
+# ---------- OddsPapi (második forrás) ----------
+class OpApi:
+    """OddsPapi hívások: számolja a havi keretet, és betartja a hívások közti szünetet."""
+    BASE = "https://api.oddspapi.io/v4"
+
+    def __init__(self, key, op, limit):
+        self.key, self.op, self.limit = key, op, limit
+        self.spent = 0
+        self.last = 0.0
+
+    def left(self):
+        return self.limit - self.spent
+
+    def get(self, path, paid=True, **params):
+        """(állapotkód, adat). paid=False: a keretet nem terheli (historical-odds)."""
+        if paid:
+            if self.left() < 1:
+                return None, "nincs keret"
+            self.spent += 1
+            self.op["used"] = self.op.get("used", 0) + 1
+        pause = 3.2 if not paid else 1.0
+        wait = self.last + pause - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        params["apiKey"] = self.key
+        url = f"{self.BASE}{path}?{urllib.parse.urlencode(params)}"
+        try:
+            with urllib.request.urlopen(url, timeout=90) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            try:
+                body = e.read().decode("utf-8", errors="ignore")[:200]
+            except Exception:
+                body = ""
+            return e.code, body
+        except Exception as e:
+            return None, str(e)[:200].replace(self.key, "***")
+        finally:
+            self.last = time.monotonic()
+
+
+def op_budget(op, now):
+    """Ennyi fizetős hívás jut erre a futásra: a hónapból maradt keret egyenletesen elosztva."""
+    month = now.strftime("%Y-%m")
+    if op.get("month") != month:
+        op["month"] = month
+        op["used"] = OP_START_USED.get(month, 0)
+        op.pop("no_settle", None)
+    days = calendar.monthrange(now.year, now.month)[1]
+    runs_left = max(1, (days - now.day + 1) * RUNS_PER_DAY)
+    rem = OP_MONTHLY - OP_RESERVE - op["used"]
+    return max(0, math.ceil(rem / runs_left)) if rem > 0 else 0
+
+
+def op_dig(d, key, wrap):
+    """Az OddsPapi néha 'markets'/'outcomes'/'players' alá teszi az adatot, néha nem."""
+    if not isinstance(d, dict):
+        return None
+    inner = d.get(wrap)
+    if isinstance(inner, dict) and str(key) in inner:
+        return inner[str(key)]
+    return d.get(str(key))
+
+
+def op_ids(kind, mk, point):
+    """(marketId, [kimenet-azonosítók]) a bot piacához, vagy None."""
+    cfg = OP_MK.get(kind, {})
+    if mk == "h2h":
+        return cfg.get("h2h")
+    if mk == "totals" and point is not None:
+        return cfg.get("totals", {}).get(float(point))
+    return None
+
+
+def op_oid(kind, mk, pick, point, home, away):
+    """A tipp kimenetének OddsPapi-azonosítója."""
+    ids = op_ids(kind, mk, point)
+    if not ids:
+        return None, None
+    mid, oids = ids
+    if mk == "totals":
+        return mid, oids[0] if pick == "Over" else oids[1]
+    if pick == home:
+        return mid, oids[0]
+    if pick == away:
+        return mid, oids[-1]
+    if pick == "Draw" and len(oids) == 3:
+        return mid, oids[1]
+    return None, None
+
+
+def op_names(kind, mk, home, away, point):
+    if mk == "totals":
+        return ["Over", "Under"]
+    return [home, "Draw", away] if len(OP_MK[kind]["h2h"][1]) == 3 else [home, away]
+
+
+def op_book_markets(mks, kind, home, away):
+    """Egy iroda OddsPapi-piacai a The Odds API formájában (h2h, totals)."""
+    out, tot = [], []
+    for mk, entries in (("h2h", [(None, OP_MK[kind]["h2h"])]),
+                        ("totals", list(OP_MK[kind].get("totals", {}).items()))):
+        for point, (mid, oids) in entries:
+            m = op_dig(mks, mid, "markets")
+            if not isinstance(m, dict) or m.get("active") is False:
+                continue
+            prices = []
+            for oid in oids:
+                o = op_dig(m, oid, "outcomes") or {}
+                pl = op_dig(o, 0, "players") or {}
+                pr = pl.get("price")
+                if pl.get("active") is False or not isinstance(pr, (int, float)) or pr <= 1:
+                    break
+                prices.append(pr)
+            if len(prices) != len(oids):
+                continue
+            outs = [{"name": n, "price": pr} for n, pr in zip(op_names(kind, mk, home, away, point), prices)]
+            if mk == "h2h":
+                out.append({"key": "h2h", "outcomes": outs})
+            else:
+                tot += [dict(o, point=point) for o in outs]
+    if tot:
+        out.append({"key": "totals", "outcomes": tot})
+    return out
+
+
+def op_event(fx, kind, pin, soft, names, now):
+    """Egy OddsPapi-meccs a The Odds API eseményformájában, hogy a bot többi része változatlan maradjon."""
+    home = names.get(str(fx.get("participant1Id")))
+    away = names.get(str(fx.get("participant2Id")))
+    if not home or not away or home == away:
+        return None
+    ev = {"id": f"op_{fx.get('fixtureId')}", "commence_time": fx.get("startTime", ""),
+          "home_team": home, "away_team": away, "bookmakers": []}
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    for slug, title, src in (("pinnacle", "Pinnacle", pin), (OP_SOFT_BOOK, "bet365", soft)):
+        b = ((src or {}).get("bookmakerOdds") or {}).get(slug)
+        if not b or b.get("suspended") is True or b.get("bookmakerIsActive") is False:
+            continue
+        mks = op_book_markets(b.get("markets") or {}, kind, home, away)
+        if mks:
+            ev["bookmakers"].append({"key": slug, "title": title, "last_update": stamp, "markets": mks})
+    return ev
+
+
+def op_close_probs(hist, fid, kind, mk, point, start):
+    """A kezdés előtti utolsó Pinnacle-árakból számolt valós esélyek a piac kimeneteire."""
+    ids = op_ids(kind, mk, point)
+    if not ids or not isinstance(hist, dict):
+        return None
+    fx = hist.get(fid) or hist.get(str(fid)) or hist
+    pin = op_dig(fx, "pinnacle", "bookmakers")
+    m = op_dig(pin, ids[0], "markets")
+    prices = []
+    for oid in ids[1]:
+        o = op_dig(m, oid, "outcomes") or {}
+        snaps = op_dig(o, 0, "players")
+        if not isinstance(snaps, list):
+            return None
+        last = None
+        for sn in snaps:
+            t = parse_iso(str(sn.get("createdAt", "")))
+            pr = sn.get("price")
+            if not t or t > start or sn.get("active") is False or not isinstance(pr, (int, float)) or pr <= 1:
+                continue
+            if last is None or t >= last[0]:
+                last = (t, pr)
+        if not last:
+            return None
+        prices.append(last[1])
+    return fair_probs(prices)
+
+
+def op_pick_prob(hist, fid, kind, mk, pick, point, home, away, start):
+    probs = op_close_probs(hist, fid, kind, mk, point, start)
+    if not probs:
+        return None
+    names = op_names(kind, mk, home, away, point)
+    return probs[names.index(pick)] if pick in names else None
+
+
+def op_closing(state, opi, now):
+    """Záró odds a meccs után, ingyen: tippek, árnyéktippek és a záró-lista sorai."""
+    items = {}   # fixtureId -> [(típus, objektum)]
+    recent = [b for b in state["open_bets"] + state["settled"][-300:] if is_op(b.get("sport", ""))]
+    for b in recent:
+        if not b.get("close_final"):
+            items.setdefault(b["event"][3:], []).append(("bet", b))
+    for t in state.get("shadow", {}).get("open", []):
+        if is_op(t["sport"]) and not t.get("close_final"):
+            items.setdefault(t["event"][3:], []).append(("shadow", t))
+    for k, row in state.get("close_hist", {}).items():
+        if is_op(row.get("sport", "")) and not row.get("close_final"):
+            items.setdefault(k.split("|", 1)[0][3:], []).append(("row", row))
+    order = []
+    for fid, lst in items.items():
+        kick = parse_iso(lst[0][1]["commence"])
+        if not kick or now - kick < timedelta(hours=3):
+            continue   # még nem ért véget: az ingyenes lekérés csak lezárt meccsre működik
+        if now - kick > timedelta(days=3):
+            for _, x in lst:
+                x["close_final"] = True   # feladja: marad az utolsó kezdés előtti mérés
+            continue
+        prio = 0 if any(kind == "bet" for kind, _ in lst) else (1 if any(kind == "shadow" for kind, _ in lst) else 2)
+        order.append((prio, kick, fid, lst))
+    done = 0
+    for _, kick, fid, lst in sorted(order, key=lambda x: (x[0], x[1]))[:OP_CLOSE_PER_RUN]:
+        st, hist = opi.get("/historical-odds", paid=False, fixtureId=fid, bookmakers="pinnacle")
+        if st != 200:
+            continue
+        done += 1
+        for typ, x in lst:
+            sport = x["sport"]
+            p = op_pick_prob(hist, fid, op_kind(sport), x.get("mk", "h2h"), x["pick"], x.get("point"),
+                             x["home"], x["away"], kick)
+            if p:
+                if typ == "bet":
+                    record_clv(state, x, p)
+                elif typ == "shadow":
+                    x["p_close"] = round(p, 4)
+                else:
+                    x["close_fair"] = round(1 / p, 2)
+                    x["hours_before"] = 0
+            x["close_final"] = True
+    return done
+
+
+def op_settle(state, opi, now):
+    """Eredmény az OddsPapi-tippekre (/settlements, 1 hívás/tipp). Előbb a Telegramon
+    elküldött és a valódi (virtuális pénzes) tippek; a többit 5 nap után a bot érvényteleníti."""
+    due = [b for b in state["open_bets"] if is_op(b["sport"]) and parse_iso(b["commence"])
+           and parse_iso(b["commence"]) < now - timedelta(hours=4)]
+    due.sort(key=lambda b: (not b.get("tip_sent"), b["paper"], b["commence"]))
+    settled = set()
+    for b in due:
+        if opi.left() < 1:
+            break
+        mid, oid = op_oid(op_kind(b["sport"]), b.get("mk", "h2h"), b["pick"], b.get("point"), b["home"], b["away"])
+        if not oid:
+            continue
+        st, data = opi.get("/settlements", fixtureId=b["event"][3:], outcomeId=oid)
+        if st in (401, 402, 403):
+            state["op"]["no_settle"] = state["op"]["month"]
+            state["notes"].append("OddsPapi: az eredmény-lekérés nem érhető el az ingyenes csomagban.")
+            break
+        if st != 200:
+            continue
+        o = op_dig(op_dig(data, mid, "markets"), oid, "outcomes")
+        res = str((op_dig(o, 0, "players") or {}).get("result", "")).upper()
+        res = {"WIN": "win", "HALFWIN": "win", "LOSE": "loss", "HALFLOSS": "loss",
+               "PUSH": "push", "CANCELLED": "void"}.get(res)
+        if res:
+            finish(state, b, res, "-")
+            settled.add(id(b))
+    state["open_bets"] = [b for b in state["open_bets"] if id(b) not in settled]
+    return len(settled)
+
+
+def run_oddspapi(state, now):
+    key = os.environ.get("ODDSPAPI_KEY", "").strip()
+    op = state.setdefault("op", {})
+    for g in OP_GROUPS:   # a piacok mindig látszanak az oldalon, akkor is, ha most nincs kulcs
+        for tid, name in g["t"].items():
+            sport = f"{g['kind']}_op_{tid}"
+            for mk in markets_for(sport):
+                market(state, f"{sport}|{mk}", f"{name} – {mk_name(sport, mk)}")["available"] = bool(key)
+    if not key:
+        return
+    limit = op_budget(op, now)
+    opi = OpApi(key, op, limit)
+    closed = op_closing(state, opi, now)
+    settled = op_settle(state, opi, now) if op.get("no_settle") != op["month"] else 0
+
+    names = op.setdefault("names", {})
+    last, empty = op.setdefault("last", {}), op.setdefault("empty", {})
+    groups = [g for g in OP_GROUPS
+              if not (parse_iso(empty.get(g["id"], "")) and parse_iso(empty[g["id"]]) > now)
+              and not (parse_iso(last.get(g["id"], "")) and now - parse_iso(last[g["id"]]) < timedelta(hours=OP_REFETCH_HOURS))]
+    groups.sort(key=lambda g: last.get(g["id"], ""))
+    cands, fetched, seen = [], [], 0
+    state["_value"] = []
+    for g in groups[:2]:
+        if opi.left() < 2:
+            break
+        tids = ",".join(str(t) for t in g["t"])
+        st, pin = opi.get("/odds-by-tournaments", tournamentIds=tids, bookmaker="pinnacle")
+        last[g["id"]] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if st == 404:
+            empty[g["id"]] = (now + timedelta(hours=OP_EMPTY_HOURS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            continue
+        if st != 200 or not isinstance(pin, list):
+            state["notes"].append(f"OddsPapi-lekérés sikertelen ({g['id']}): {st} {str(pin)[:120]}")
+            break
+        horizon = now + timedelta(hours=LOOKAHEAD_HOURS)
+        pin = [fx for fx in pin if parse_iso(fx.get("startTime", "")) and now < parse_iso(fx["startTime"]) < horizon]
+        if not pin:
+            continue
+        st2, soft = opi.get("/odds-by-tournaments", tournamentIds=tids, bookmaker=OP_SOFT_BOOK)
+        soft = {fx.get("fixtureId"): fx for fx in soft} if st2 == 200 and isinstance(soft, list) else {}
+        # csapatnevek: csak ha új csapat jön (a bajnokságok csapatai ismétlődnek, így ritka)
+        sid = OP_SPORT_ID[g["kind"]]
+        need = {str(fx.get(k)) for fx in pin for k in ("participant1Id", "participant2Id")} - set(names)
+        if need and opi.left() >= 1:
+            st3, pa = opi.get("/participants", sportId=sid)
+            if st3 == 200 and isinstance(pa, dict):
+                for pid in need:
+                    if pa.get(pid):
+                        names[pid] = str(pa[pid])
+        by_t = {}
+        for fx in pin:
+            ev = op_event(fx, g["kind"], fx, soft.get(fx.get("fixtureId")), names, now)
+            if ev:
+                by_t.setdefault(fx.get("tournamentId"), []).append(ev)
+        for tid, evs in by_t.items():
+            sport = f"{g['kind']}_op_{tid}"
+            mks = [mk for mk in markets_for(sport)
+                   if state["markets"].get(f"{sport}|{mk}", {}).get("status") != "KIZÁRVA"]
+            process_events(state, sport, evs, now, cands, mks)
+            fetched.append(sport)
+            seen += len(evs)
+    state.pop("_seen", None)
+    state.pop("_pin", None)
+    update_statuses(state)
+    place(state, cands)
+    keep = [v for v in state.get("value_list", [])
+            if v["sport"] not in fetched and parse_iso(v["commence"]) and parse_iso(v["commence"]) > now]
+    vl = sorted(keep + state.pop("_value", []), key=lambda v: (v["commence"], v["market"]))
+    state["value_list"] = vl[:VALUE_MAX_ROWS]
+    # a nevek tárolója ne nőjön a végtelenségig
+    if len(names) > 4000:
+        op["names"] = dict(list(names.items())[-3000:])
+    state["notes"].append(f"OddsPapi: {seen} meccs megnézve, {closed} záró odds lekérve, {settled} tipp lezárva; "
+                          f"keret: {op['used']}/{OP_MONTHLY} hívás ebben a hónapban.")
 
 
 # ---------- Telegram ----------
@@ -1112,7 +1505,7 @@ def main():
         spent = 0
         # 3) eredmények a nem foci (vagy nem párosítható) fogadásokhoz
         due = sorted({b["sport"] for b in state["open_bets"]
-                      if parse_iso(b["commence"]) and parse_iso(b["commence"]) < now - timedelta(hours=4)
+                      if not is_op(b["sport"]) and parse_iso(b["commence"]) and parse_iso(b["commence"]) < now - timedelta(hours=4)
                       and (b["sport"] not in SOCCER or b.get("tip_sent")
                            or parse_iso(b["commence"]) < now - timedelta(days=2))})
         for sport in due:
@@ -1127,7 +1520,7 @@ def main():
                 if parse_iso(b["commence"]) and now < parse_iso(b["commence"]) < now + timedelta(hours=SOON_HOURS)]
         soon += [x["sport"] for x in state.get("close_hist", {}).values()
                  if parse_iso(x["commence"]) and now < parse_iso(x["commence"]) < now + timedelta(hours=SOON_HOURS)]
-        sports = sorted({k.split("|")[0] for k in state["markets"]})
+        sports = sorted({k.split("|")[0] for k in state["markets"] if not is_op(k)})
         active = [s for s in sports if any(state["markets"].get(f"{s}|{mk}", {}).get("status") == "AKTÍV"
                                            for mk in sport_mks(s))]
         # próbák: előbb a foci, a többi sport csak ha marad kredit
@@ -1138,7 +1531,7 @@ def main():
             trial = trial[r:] + trial[:r]
         order = []
         for k in soon + active + trial + trial_other:
-            if k not in order and sport_mks(k):
+            if k not in order and not is_op(k) and sport_mks(k):
                 order.append(k)
         cands, fetched = [], []
         state["_value"] = []
@@ -1202,6 +1595,10 @@ def main():
                                  f"(keret: {budget} kredit, elhasznált: {spent}, maradt a hónapra: "
                                  f"{state.get('api_remaining', '?')}).")
 
+    try:
+        run_oddspapi(state, now)
+    except Exception as e:  # a második forrás hibája sose állítsa meg a botot
+        state["notes"].append(f"OddsPapi hiba: {str(e)[:200]}")
     void_old(state, now)
     update_statuses(state)
     shadow_close(state, now)
