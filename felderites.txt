@@ -1,31 +1,28 @@
-OddsPapi felderítés, 4. kör 2026-12-21 08:37 UTC
+PinnFeed felderítés 2026-12-21 09:10 UTC
+sportok: 200 {"sports": [{"id": 1, "slug": "soccer", "inPlan": true, "live": 47, "prematch": 3165}, {"id": 2, "slug": "tennis", "inPlan": true, "live": 0, "prematch": 0}, {"id": 3, "slug": "basketball", "inPlan": false, "live": 2, "prematch": 176}, {"id": 4, "slug": "hockey", "inPlan": false, "live": 0, "prematch": 174}, {"id": 5, "slug": "american-football", "inPlan": false, "live": 0, "prematch": 174}, {"id": 6, "slug": "baseball", "inPlan": false, "live": 0, "prematch": 0}, {"id": 7, "slug": "rugby", "inPlan": false, "live": 0, "prematch": 0}, {"id": 8, "slug": "mma", "inPlan": false, "live": 0, "prematch": 0}, {"id": 9, "slug": "boxing", "inPlan": false, "live": 0, "prematch": 3}, {"id": 10, "slug": "volleyball-handball", "inPlan": false, "live": 0, "prematch": 46}, {"id": 11, "slug": "esports", "inPlan": false, "live": 0, "prematch": 7}, {"id": 12, "slug": "golf", "inPlan": false, "live": 0, "prematch": 3}, {"id": 13, "slug": "cricket", "inPlan": false, "live": 0, "prematch": 4}]}
 
-== 1. Lezárt Premier League meccsek ==
-állapot: 200
-{'fixtureId': 'id1000001772221500', 'participant1Name': 'Brentford FC', 'participant2Name': 'Newcastle United', 'startTime': '2026-12-19T12:30:00.000Z', 'statusId': 2}
+== soccer minta == 200
+{"asOf": "2026-12-21T09:10:22.721Z", "last": "mxw97wsgs2.1438284", "count": 408, "offset": 0, "limit": 2, "events": [{"id": 1642199483, "sportId": 1, "sport": "soccer", "league": {"id": 210126, "name": "Myanmar - National League", "group": "Myanmar"}, "home": "Chinland", "away": "Shan United", "startTime": "2026-12-21T09:30:00Z", "status": "pending", "live": false, "parentId": null, "units": "Regular", "special": null, "score": null, "clock": null, "markets": [{"id": "1642199483:s;0;ou;4.0", "eventId": 1642199483, "key": "s;0;ou;4.0", "type": "total", "period": 0, "side": null, "line": 4, "alternate": false, "main": true, "live": false, "maxStake": 200, "cutoffAt": "2026-12-21T09:30:00+00:00", "margin": 0.07447, "outcomes": [{"name": "over", "american": -131, "decimal": 1.7634, "points": 4, "fair": 1.8947, "fairProb": 0.52778}, {"name": "under", "american": -103, "decimal": 1.9709, "points": 4, "fair": 2.1177, "fairProb": 0.47222}], "updatedAt": "2026-12-21T09:07:58.774Z", "checkedAt": "2026-12-21T09:10:48.523Z"}, {"id": "1642199483:s;1;ou;1.75", "eventId": 1642199483, "key": "s;1;ou;1.75", "type": "total", "period": 1, "side": null, "line": 1.75, "alternate": false, "main": true, "live": false, "maxStake": 100, "cutoffAt": "2026-12-21T09:30:00+00:00", "margin": 0.07736, "outcomes": [{"name": "over", "american": -138, "decimal": 1.7246, "points": 1.75, "fair": 1.858, "fairProb": 0.53821}, {"name": "under", "american": 101, "decimal": 2.01, "points": 1.75, "fair": 2.1655, "fairProb": 0.46179}], "updatedAt": "2026-12-21T09:07:58.774Z", "checkedAt": "2026-12-21T09:10:48.523Z"}]}, {"id": 1642210391, "sportId": 1, "sport": "soccer", "league": {"id": 10578, "name": "India - I-League", "group": "India"}, "home": "FC Bengaluru United", "away": "Chanmari", "startTime": "2026-12-21T10:00:00Z", "status": "pending", "live": false, "parentId": null, "units": "Regular", "special": null, "score": null, "clock": null, "markets": [{"id": "1642210391:s;0;ou;2.5", "eventId": 1642210391, "key": "s;0;ou;2.5", "type": "total", "period": 0, "side": null, "line": 2.5, "alternate": false, "main": true, "live": false, "maxStake": 375, "cutoffAt": "2026-12-21T10:00:00+00:00", "margin": 0.04761, "outcomes": [{"name": "over", "american": -111, "decimal": 1.9009, "points": 2.5, "fair": 1.9914, "fairProb": 0.50216}, {"name": "under", "american": -109, "decimal": 1.9174, "points": 2.5, "fair": 2.0087, "fairProb": 0.49784}], "updatedAt": "2026-12-21T09:09:58.769Z", "checkedAt": "2026-12-21T09:10:48.523Z"}, {"id": "1642210391:s;0;m", "eventId": 1642210391, "key": "s;0;m", "type": "moneyline", "period": 0, "side": null, "line": null, "alternate": false, "main": true, "live": false, "maxStake": 500, "cutoffAt": "2026-12-21T10:00:00+00:00", "margin": 0.07088, "outcomes": [{"name": "home", "american": 157, "decimal": 2.57, "fair": 2.7522, "fairProb": 0.36335}, {"name": "away", "american": 168, "decimal": 2.68, "fair": 2.87, "fairProb": 0.34844}, {"name": "draw", "american": 224, "dec
 
-== 2. Záró odds (historical-odds, ingyenes) ==
-állapot: 200 | méret: 6172778
-{2 kulcs: fixtureId, bookmakers}
-  [fixtureId] ->
-  id1000001772221500
-záró valós esély, Brentford FC : 0.4836475082916999
-záró valós esély, Draw : 0.2530332927494857
-záró valós esély, Newcastle United : 0.2633191989588144
-2,5 gól felett: 0.5926294820717132
+== tennis minta == 200
+{"asOf": "2026-12-21T09:10:24.358Z", "last": "mxw97wsgs2.1438297", "count": 0, "offset": 0, "limit": 2, "events": []}
 
-== 3. Eredmény (settlements) ==
-állapot: 200
-{2 kulcs: fixtureId, markets}
-  [fixtureId] ->
-  id1000001772221500
-hazai győzelem eredménye: LOSE
-
-== 4. Élő oddsok átalakítása (jégkorong csoport) ==
-állapot: 200 200
-  2026-12-21T18:45:00.000Z | valós esélyek: {'h2h|H3894|': 0.57, 'h2h|V3901|': 0.43} | bet365: {'h2h|H3894|': 1.65, 'h2h|V3901|': 2.15}
-  2026-12-22T00:05:00.000Z | valós esélyek: {'h2h|H45173|': 0.51, 'h2h|V45170|': 0.49} | bet365: {'h2h|H45173|': 1.76, 'h2h|V45170|': 1.91}
-  2026-12-22T18:45:00.000Z | valós esélyek: {'h2h|H3895|': 0.643, 'h2h|V3906|': 0.357} | bet365: {'h2h|H3895|': 1.5, 'h2h|V3906|': 2.5}
-átalakított meccs: 14, ebből értékelhető (van Pinnacle-ár): 14
-
-felhasznált fizetős hívás: 4
+feldolgozott meccsek (48 órán belül): 156 | megjegyzés: []
+  soccer 12-21 09:30 Myanmar - National League | Chinland - Shan United | {} | gól: {'over 4.0': 0.528, 'under 4.0': 0.472}
+  soccer 12-21 10:00 India - I-League | FC Bengaluru United - Chanmari | {'home': 0.363, 'away': 0.348, 'draw': 0.288} | gól: {'over 2.5': 0.502, 'under 2.5': 0.498}
+  soccer 12-21 10:00 Italy - Primavera U20 | Lazio - Hellas Verona | {'home': 0.473, 'away': 0.245, 'draw': 0.282} | gól: {'over 2.25': 0.516, 'under 2.25': 0.484}
+  soccer 12-21 10:00 Ethiopia - Higher League | Shashemene Kenema - Bench Maji Bunna | {'home': 0.359, 'away': 0.316, 'draw': 0.324} | gól: {'over 2.0': 0.53, 'under 2.0': 0.47}
+  soccer 12-21 10:00 Kenya - Premier League | Ulinzi Stars - APS Bomet | {'home': 0.276, 'away': 0.425, 'draw': 0.299} | gól: {'over 1.75': 0.523, 'under 1.75': 0.477}
+  soccer 12-21 10:00 Algeria - Cup U20 | USM Alger - AC Paradou | {} | gól: {'over 2.5': 0.516, 'under 2.5': 0.484}
+  soccer 12-21 10:00 Algeria - Cup U20 | USM EL Harrach - CR Belouizdad | {} | gól: {'over 2.5': 0.506, 'under 2.5': 0.494}
+  soccer 12-21 10:00 Algeria - Cup U20 | JS Kabylie - Ben Aknoun | {} | gól: {'over 2.5': 0.504, 'under 2.5': 0.496}
+értéklista-sorok: 52
+limitek: [(100, 46), (500, 15), (300, 14), (200, 12), (125, 12), (450, 9), (400, 8), (50, 7), (175, 6), (600, 4), (150, 4), (900, 3)]
+bajnokságok a sorokban: [('Vietnam - V League', 10), ('Egypt - Premier League', 6), ('Portugal - Primeira Liga', 5), ('India - I-League', 4), ('Saudi Arabia - Division 1', 4), ('Portugal - Liga 2', 4), ('Saudi Arabia - Pro League', 3), ('Spain - Segunda Division', 3), ('Italy - Primavera U20', 2), ('India - Super League', 2), ('Spain - La Liga Corners', 2), ('Turkey - 1st League', 1), ('Turkey - Super League', 1), ('Norway - Eliteserien', 1), ('Spain - La Liga', 1), ('England - Premier League', 1), ('England - League 1', 1), ('Italy - Super Cup', 1)]
+  India - I-League – 1X2 | FC Bengaluru United - Chanmari | 1 – FC Bengaluru United | min. 2.83
+  India - I-League – 1X2 | FC Bengaluru United - Chanmari | 2 – Chanmari | min. 2.96
+  India - I-League – Gólszám | FC Bengaluru United - Chanmari | Több mint 2.5 gól (összesen) | min. 2.05
+  India - I-League – Gólszám | FC Bengaluru United - Chanmari | Kevesebb mint 2.5 gól (összesen) | min. 2.07
+  Italy - Primavera U20 – 1X2 | Lazio - Hellas Verona | 1 – Lazio | min. 2.18
+  Vietnam - V League – 1X2 | Da Nang - Cong An Ha Noi | 2 – Cong An Ha Noi | min. 1.75
+hívások: 2 + 3

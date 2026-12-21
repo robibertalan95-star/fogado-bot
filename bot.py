@@ -35,9 +35,14 @@ BIZTONSÁG (szándékosan szigorúbb, mint az 5. változat):
 
 MÁSODIK FORRÁS (OddsPapi, ingyenes, havi 250 hívás): más bajnokságok és sportok
 (magyar NB I, kisebb európai focibajnokságok, BL, NCAA-kosár, AHL- és európai
-jégkorong), Pinnacle + bet365 oddsokkal. A záró Pinnacle-oddsot a meccs után
+jégkorong, röplabda), Pinnacle + bet365 oddsokkal. A záró Pinnacle-oddsot a meccs után
 ingyen lekéri (historical-odds), így minden tipp CLV-je pontosan mérhető.
 A havi keretet magától osztja be (OP_MONTHLY), sosem lépi túl.
+
+HARMADIK FORRÁS (PinnFeed, ingyenes, napi 1000 hívás, foci + tenisz): csak Pinnacle-árak.
+Ebből (1) a már futó tippek kezdés előtti Pinnacle-esélyét frissíti Odds API-kredit nélkül
+(pontosabb CLV, és a kredit új ligákra marad), (2) az értéklistára felteszi azokat a
+foci- és teniszmeccseket, amelyeket a bot más forrásból nem lát (minimum oddsszal).
 
 TELEGRAM: futásonként legfeljebb 5 tipp, este napi összefoglaló. A tippek
 eredményét és CLV-jét magától követi.
@@ -73,7 +78,7 @@ HIST_MIN_BETS = 40        # foci: ennyi múltbeli fogadás kell a döntéshez
 LIVE_MIN_BETS = 30        # élő: ennyi mért (próba)fogadás kell a döntéshez
 LOOKAHEAD_HOURS = 48      # ennyi órán belül kezdődő eseményekre fogad
 VALUE_HOURS = 36          # értéklista: ennyi órán belül kezdődő események
-VALUE_MAX_ROWS = 200      # értéklista: legfeljebb ennyi sor
+VALUE_MAX_ROWS = 250      # értéklista: legfeljebb ennyi sor
 STALE_MINUTES = 90        # ennél régebbi oddsokat nem vesz figyelembe
 RUNS_PER_DAY = 3          # a run.yml szerint
 DEFAULT_BUDGET = 6        # kredit futásonként, ha még nem tudjuk a keretet
@@ -151,6 +156,9 @@ OP_GROUPS = [             # egy hívás = egy iroda x max. 5 bajnokság
     {"id": "hoki", "kind": "icehockey", "t": {
         844: "AHL (jégkorong)", 128: "Svájci National League (jégkorong)", 267: "Német DEL2 (jégkorong)",
         14361: "WHL (jégkorong)", 30398: "QMJHL (jégkorong)"}},
+    {"id": "roplabda", "kind": "volleyball", "t": {
+        833: "Francia Ligue A (röplabda)", 501: "Német Bundesliga (röplabda)", 831: "Lengyel PlusLiga (röplabda)",
+        44099: "Japán SV League (röplabda)", 1468: "Brazil női Superliga (röplabda)"}},
     {"id": "foci_a", "kind": "soccer", "t": {
         187: "Magyar NB I", 45: "Osztrák Bundesliga", 39: "Dán Superliga",
         172: "Cseh 1. liga", 170: "Horvát HNL"}},
@@ -161,7 +169,7 @@ OP_GROUPS = [             # egy hívás = egy iroda x max. 5 bajnokság
         7: "Bajnokok Ligája", 173: "Angol National League", 136: "Ausztrál A-League",
         98: "Török 1. Lig", 200: "Északír Premiership"}},
 ]
-OP_SPORT_ID = {"soccer": 10, "basketball": 11, "tennis": 12, "icehockey": 15}
+OP_SPORT_ID = {"soccer": 10, "basketball": 11, "tennis": 12, "icehockey": 15, "volleyball": 23}
 # OddsPapi piac-azonosítók: piac -> (marketId, [kimenet-azonosítók]); 1X2: hazai, döntetlen, vendég
 OP_MK = {
     "soccer": {"h2h": (101, [101, 102, 103]),
@@ -170,7 +178,16 @@ OP_MK = {
     "basketball": {"h2h": (111, [111, 112])},   # győztes, hosszabbítással
     "icehockey": {"h2h": (151, [151, 152])},    # győztes, hosszabbítással és büntetőkkel
     "tennis": {"h2h": (121, [121, 122])},
+    "volleyball": {"h2h": (231, [231, 232])},   # győztes (a meccs)
 }
+# HARMADIK FORRÁS: PinnFeed (ingyenes: napi 1000 hívás, 1 sport, 30 mp késés). Kulcs: PINNFEED_KEY titok.
+PF_API = "https://pinnfeed.io"
+PF_SPORTS = ("soccer", "tennis")   # a csomagban: foci (alap) + a választott tenisz; ami nincs benne, kimarad
+PF_DAILY_MAX = 900        # napi hívás-plafon (a keret 1000)
+PF_PAGE = 1000            # meccs/lekérés
+PF_MAX_PAGES = 3          # sportonként legfeljebb ennyi oldal
+PF_MAX_ROWS = 100         # értéklista: legfeljebb ennyi PinnFeed-sor
+PF_MIN_LIMIT = 500        # csak ahol a Pinnacle legalább ennyi tétet enged (komolyabb, likvid bajnokságok)
 # ---------------------------------------------
 
 FD_URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
@@ -802,7 +819,7 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
                            "commence": kick.strftime("%Y-%m-%dT%H:%MZ"),
                            "odds": round(price, 2), "min_odds": round((1 + e_lo) / p, 2),
                            "p_open": round(p, 4), "p_close": None,
-                           **({"home": home, "away": ev.get("away_team", "")} if is_op(sport) else {})})
+                           "home": home, "away": ev.get("away_team", "")})
 
 
 def shadow_close(state, now):
@@ -1304,6 +1321,209 @@ def run_oddspapi(state, now):
                           f"keret: {op['used']}/{OP_MONTHLY} hívás ebben a hónapban.")
 
 
+# ---------- PinnFeed (harmadik forrás: Pinnacle-árak focira és teniszre) ----------
+def pf_get(key, pf, path, **params):
+    """(állapotkód, adat). Napi számlálóval, hogy sose lépjük túl az ingyenes keretet."""
+    if pf.get("used", 0) >= PF_DAILY_MAX:
+        return None, "napi keret elfogyott"
+    pf["used"] = pf.get("used", 0) + 1
+    time.sleep(1.1)   # ingyenes csomag: max. 1 hívás/mp
+    url = f"{PF_API}{path}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={"x-api-key": key, "User-Agent": "fogado-bot"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            body = e.read().decode("utf-8", errors="ignore")[:200]
+        except Exception:
+            body = ""
+        return e.code, body
+    except Exception as e:
+        return None, str(e)[:200].replace(key, "***")
+
+
+def pf_tokens(name):
+    return " ".join(sorted(norm(name.replace(",", " ")).split()))
+
+
+def pf_same(a, b):
+    a, b = pf_tokens(a), pf_tokens(b)
+    if not a or not b:
+        return False
+    return a == b or a in b or b in a or difflib.SequenceMatcher(None, a, b).ratio() >= 0.75
+
+
+def pf_kind(sport):
+    for k in PF_SPORTS:
+        if sport.startswith(k):
+            return k
+    return None
+
+
+def pf_find(events, sport, home, away, kick):
+    """A PinnFeed-meccs, ami ugyanaz, mint a bot (más forrásból jövő) meccse."""
+    kind = pf_kind(sport)
+    if not kind or not kick:
+        return None
+    for ev in events:
+        if ev["kind"] != kind or abs((ev["start"] - kick).total_seconds()) > 3 * 3600:
+            continue
+        if pf_same(home, ev["home"]) and pf_same(away, ev["away"]):
+            return ev
+    return None
+
+
+def pf_prob(ev, mk, pick, point, home, away):
+    """A tipp kimenetének valós (árrés nélküli) esélye a PinnFeed Pinnacle-áraiból."""
+    if mk == "h2h":
+        role = "home" if pick == home else "away" if pick == away else "draw" if pick == "Draw" else None
+        return ev["h2h"].get(role)
+    if mk == "totals" and point is not None:
+        return ev["tot"].get((pick.lower(), float(point)))
+    return None
+
+
+def pf_parse(raw, now):
+    """Az API válaszából egyszerű meccslista: 1X2/győztes és gólszám valós esélyekkel."""
+    out = []
+    for e in raw:
+        kind = str(e.get("sport", "")).lower()
+        kind = "soccer" if kind.startswith("soccer") or kind == "football" else kind
+        start = parse_iso(str(e.get("startTime", "")))
+        if kind not in PF_SPORTS or not start or start <= now or e.get("live") or e.get("special"):
+            continue
+        if not e.get("home") or not e.get("away") or str(e.get("units") or "Regular") != "Regular":
+            continue   # szöglet-, lap- stb. "álmeccsek" kimaradnak
+        h2h, tot, lim = {}, {}, 0
+        for m in e.get("markets") or []:
+            if m.get("live") or m.get("alternate") or (m.get("period") not in (0, None)):
+                continue
+            lim = max(lim, to_float(m.get("maxStake")) or 0)
+            outs = m.get("outcomes") or []
+            if m.get("type") == "moneyline":
+                probs = {}
+                for o in outs:
+                    p = o.get("fairProb")
+                    if not isinstance(p, (int, float)) and isinstance(o.get("fair"), (int, float)) and o["fair"] > 1:
+                        p = 1 / o["fair"]
+                    if isinstance(p, (int, float)) and 0 < p < 1:
+                        probs[str(o.get("name", "")).lower()] = p
+                if "home" in probs and "away" in probs:
+                    h2h = probs
+            elif m.get("type") == "total":
+                line = to_float(m.get("line"))
+                for o in outs:
+                    p = o.get("fairProb")
+                    pt = to_float(o.get("points")) if o.get("points") is not None else line
+                    nm = str(o.get("name", "")).lower()
+                    if isinstance(p, (int, float)) and 0 < p < 1 and pt is not None and nm in ("over", "under"):
+                        tot[(nm, abs(pt))] = p
+        if h2h or tot:
+            league = e.get("league") or {}
+            out.append({"id": e.get("id"), "kind": kind, "start": start, "home": str(e["home"]),
+                        "away": str(e["away"]), "league": str(league.get("name") or ""), "h2h": h2h, "tot": tot,
+                        "limit": lim})
+    return out
+
+
+def pf_fetch(state, now):
+    """Letölti a következő 2 nap foci- és teniszmeccseinek Pinnacle-árait (pár hívás futásonként)."""
+    key = os.environ.get("PINNFEED_KEY", "").strip()
+    if not key:
+        return []
+    pf = state.setdefault("pf", {})
+    day = now.strftime("%Y-%m-%d")
+    if pf.get("day") != day:
+        pf["day"], pf["used"] = day, 0
+    events = []
+    for sport in PF_SPORTS:
+        for page in range(PF_MAX_PAGES):
+            st, data = pf_get(key, pf, "/v1/odds", sport=sport, live="prematch", main="true",
+                              market="moneyline,total", limit=PF_PAGE, offset=page * PF_PAGE)
+            if st == 403 and "not_in_plan" in str(data):
+                break   # ez a sport nincs a csomagban
+            if st != 200 or not isinstance(data, dict):
+                state["notes"].append(f"PinnFeed-lekérés sikertelen ({sport}): {st} {str(data)[:120]}")
+                break
+            evs = data.get("events") or []
+            events += pf_parse(evs, now)
+            if len(evs) < PF_PAGE:
+                break
+    horizon = now + timedelta(hours=LOOKAHEAD_HOURS)
+    return [e for e in events if e["start"] < horizon]
+
+
+def pf_update_close(state, events, now):
+    """Friss Pinnacle-esély a már futó (más forrásból jött) tippekre, árnyéktippekre és a
+    záró-lista soraira, Odds API-kredit nélkül. Visszaadja a lefedett sportokat."""
+    covered, missed, n = set(), set(), 0
+    for b in state["open_bets"]:
+        kick = parse_iso(b["commence"])
+        if not kick or kick <= now or not pf_kind(b["sport"]):
+            continue
+        ev = pf_find(events, b["sport"], b["home"], b["away"], kick)
+        p = pf_prob(ev, b.get("mk", "h2h"), b["pick"], b.get("point"), b["home"], b["away"]) if ev else None
+        if p:
+            record_clv(state, b, p)
+            n += 1
+            covered.add(b["sport"])
+        else:
+            missed.add(b["sport"])
+    for row in state.get("close_hist", {}).values():
+        kick = parse_iso(row["commence"])
+        if not kick or kick <= now or not pf_kind(row["sport"]):
+            continue
+        ev = pf_find(events, row["sport"], row["home"], row["away"], kick)
+        p = pf_prob(ev, row.get("mk", "h2h"), row["pick"], row.get("point"), row["home"], row["away"]) if ev else None
+        if p:
+            row["close_fair"] = round(1 / p, 2)
+            row["hours_before"] = round((kick - now).total_seconds() / 3600, 1)
+            covered.add(row["sport"])
+        else:
+            missed.add(row["sport"])
+    for t in state.get("shadow", {}).get("open", []):
+        kick = parse_iso(t["commence"])
+        if not kick or kick <= now or not pf_kind(t["sport"]) or "home" not in t:
+            continue
+        ev = pf_find(events, t["sport"], t["home"], t["away"], kick)
+        p = pf_prob(ev, t["mk"], t["pick"], t.get("point"), t["home"], t["away"]) if ev else None
+        if p:
+            t["p_close"] = round(p, 4)
+    return covered - missed, n
+
+
+def pf_value_rows(state, events, now):
+    """Értéklista-sorok azokra a PinnFeed-meccsekre, amelyeket a bot más forrásból nem lát."""
+    known = [v for v in state.get("value_list", []) if v.get("src") != "PinnFeed"] + list(state.get("close_hist", {}).values()) + state["open_bets"]
+    rows = []
+    for ev in sorted(events, key=lambda e: -e.get("limit", 0)):   # előbb a legnagyobb bajnokságok
+        if ev["start"] > now + timedelta(hours=VALUE_HOURS) or ev.get("limit", 0) < PF_MIN_LIMIT:
+            continue
+        if any(pf_kind(x.get("sport", "")) == ev["kind"] and pf_find([ev], x["sport"], x["home"], x["away"],
+                                                                     parse_iso(x["commence"])) for x in known):
+            continue
+        sport = f"{ev['kind']}_pf"
+        league = ev["league"] or ("Foci" if ev["kind"] == "soccer" else "Tenisz")
+        opts = [("h2h", ev["home"], None, ev["h2h"].get("home")), ("h2h", ev["away"], None, ev["h2h"].get("away"))]
+        if ev["kind"] == "soccer":
+            opts.insert(1, ("h2h", "Draw", None, ev["h2h"].get("draw")))
+            opts += [("totals", nm.capitalize(), pt, p) for (nm, pt), p in ev["tot"].items() if line_ok("totals", pt)]
+        for mk, side, point, p in opts:
+            if not p:
+                continue
+            need = (1 + MIN_EDGE) / p
+            if not (MIN_ODDS <= need <= MAX_ODDS):
+                continue
+            mname = f"{league} – {'Győztes' if ev['kind'] == 'tennis' else mk_name('soccer_', mk)}"
+            rows.append({"sport": sport, "market": mname, "mk": mk, "src": "PinnFeed",
+                         "commence": ev["start"].strftime("%Y-%m-%dT%H:%MZ"), "home": ev["home"],
+                         "away": ev["away"], "pick": side, "point": point,
+                         "tip": tip_label(sport, mk, side, point, ev["home"], ev["away"]),
+                         "fair": round(1 / p, 2), "min_odds": round(need, 2)})
+    return sorted(rows[:PF_MAX_ROWS], key=lambda r: r["commence"])
+
+
 # ---------- Telegram ----------
 def tg_call(token, method, params):
     data = urllib.parse.urlencode(params).encode()
@@ -1469,6 +1689,17 @@ def main():
                 m["hist"] = hist_eval(hist[key][mk])
     settle_soccer(state, results, now)
 
+    # PinnFeed: friss Pinnacle-esély a futó tippekre (kredit nélkül)
+    pf_events, pf_covered = [], set()
+    try:
+        pf_events = pf_fetch(state, now)
+        pf_covered, pf_n = pf_update_close(state, pf_events, now)
+        if pf_events:
+            state["notes"].append(f"PinnFeed: {len(pf_events)} meccs, {pf_n} tipp záró esélye frissítve; "
+                                  f"ma {state['pf']['used']}/{PF_DAILY_MAX} hívás.")
+    except Exception as e:
+        state["notes"].append(f"PinnFeed hiba: {str(e)[:200]}")
+
     key = os.environ.get("ODDS_API_KEY", "").strip()
     if not key:
         state["notes"].append("Nincs ODDS_API_KEY megadva, élő figyelés nem történt.")
@@ -1517,10 +1748,11 @@ def main():
 
         # 4) melyik sportokat kérjük le: előbb ahol hamarosan kezdődő fogadásunk van,
         #    aztán ahol van aktív piac, végül a próbák (körbe-körbe)
+        # ami PinnFeed-ből már friss záró esélyt kapott, azt nem kell kreditért újra lekérni
         soon = [b["sport"] for b in state["open_bets"]
-                if parse_iso(b["commence"]) and now < parse_iso(b["commence"]) < now + timedelta(hours=SOON_HOURS)]
+                if b["sport"] not in pf_covered and parse_iso(b["commence"]) and now < parse_iso(b["commence"]) < now + timedelta(hours=SOON_HOURS)]
         soon += [x["sport"] for x in state.get("close_hist", {}).values()
-                 if parse_iso(x["commence"]) and now < parse_iso(x["commence"]) < now + timedelta(hours=SOON_HOURS)]
+                 if x["sport"] not in pf_covered and parse_iso(x["commence"]) and now < parse_iso(x["commence"]) < now + timedelta(hours=SOON_HOURS)]
         sports = sorted({k.split("|")[0] for k in state["markets"] if not is_op(k)})
         active = [s for s in sports if any(state["markets"].get(f"{s}|{mk}", {}).get("status") == "AKTÍV"
                                            for mk in sport_mks(s))]
@@ -1600,6 +1832,14 @@ def main():
         run_oddspapi(state, now)
     except Exception as e:  # a második forrás hibája sose állítsa meg a botot
         state["notes"].append(f"OddsPapi hiba: {str(e)[:200]}")
+    try:
+        old_pf = [v for v in state.get("value_list", []) if v.get("src") == "PinnFeed"]
+        rest = [v for v in state.get("value_list", []) if v.get("src") != "PinnFeed"]
+        new_pf = pf_value_rows(state, pf_events, now) if pf_events else \
+            [v for v in old_pf if parse_iso(v["commence"]) and parse_iso(v["commence"]) > now]
+        state["value_list"] = sorted(rest + new_pf, key=lambda v: (v["commence"], v["market"]))[:VALUE_MAX_ROWS]
+    except Exception as e:
+        state["notes"].append(f"PinnFeed-értéklista hiba: {str(e)[:200]}")
     void_old(state, now)
     update_statuses(state)
     shadow_close(state, now)
