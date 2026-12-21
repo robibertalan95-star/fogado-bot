@@ -122,6 +122,7 @@ SHADOW = [
     {"id": "eselyes", "name": "Csak esélyes (odds 1.50–2.00)", "max_odds": 2.00},
     {"id": "kis_elony", "name": "Kisebb előny (2%-tól)", "min_edge": 0.02},
     {"id": "nagy_elony", "name": "Nagyobb előny (5%-tól)", "min_edge": 0.05},
+    {"id": "over25", "name": "Csak 2,5 gól felett", "mks": ["totals"], "side": "Over", "point": 2.5},
 ]
 SHADOW_MIN_N = 10         # ennyi mért tipp alatt az összefoglaló nem nevez meg "legjobbat"
 SHADOW_MAX_OPEN = 400     # biztonsági plafon a nyitott árnyéktippekre (data.json mérete)
@@ -728,6 +729,10 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
             if st.get("mks") and mk not in st["mks"]:
                 continue
             if st.get("side") == "home" and side != home:
+                continue
+            if st.get("side") not in (None, "home") and side != st["side"]:
+                continue
+            if st.get("point") is not None and (point is None or abs(float(point) - st["point"]) > 1e-9):
                 continue
             price = best[k][0]
             if not (lo <= price <= hi):
