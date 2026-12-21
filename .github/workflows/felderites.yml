@@ -15,6 +15,7 @@ jobs:
         run: python3 felderito.py
         env:
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          PINNFEED_KEY: ${{ secrets.PINNFEED_KEY }}
       - name: Eredmeny mentese
         run: |
           git config user.name "fogado-bot"

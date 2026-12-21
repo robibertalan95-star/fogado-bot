@@ -1,18 +1,16 @@
 """
-OddsPapi felderítő, 5. kör: további sportágak (kézilabda, röplabda stb.) bajnokságai,
-fő piacai és Pinnacle-lefedettsége. Kb. 8 lekérést használ. Eredmény: felderites.txt.
+Felderítő, 6. kör: a PinnFeed kulcs és adatformátum próbája (foci + tenisz).
+Nem küld Telegram-üzenetet, nem írja a data.json-t. Kb. 4 PinnFeed-hívás (napi keret: 1000).
+Eredmény: felderites.txt. A kulcsot sehova nem írja ki.
 """
 import json
 import os
-from collections import Counter
 from datetime import datetime, timezone
 
 import bot
 
-KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
+KEY = os.environ.get("PINNFEED_KEY", "").strip()
 OUT = []
-WANT = ("handball", "volleyball", "baseball", "american football", "futsal", "rugby", "snooker", "darts", "mma",
-        "boxing", "cricket", "aussie", "floorball", "bandy", "water polo", "esport", "counter", "league of legends")
 
 
 def log(*a):
@@ -25,50 +23,30 @@ def log(*a):
 
 def main():
     now = datetime.now(timezone.utc)
-    log("OddsPapi felderítés, 5. kör", now.strftime("%Y-%m-%d %H:%M UTC"))
-    op = {"month": now.strftime("%Y-%m"), "used": 0}
-    opi = bot.OpApi(KEY, op, 10)
-    st, sports = opi.get("/sports")
-    log("állapot:", st)
-    pick = []
-    for s in sports if isinstance(sports, list) else []:
-        log(" ", s.get("sportId"), s.get("slug"), s.get("sportName"))
-        if any(w in str(s.get("sportName", "")).lower() for w in ("handball", "volleyball")) and len(pick) < 2:
-            if "beach" not in str(s.get("sportName", "")).lower():
-                pick.append(s.get("sportId"))
-    log("kiválasztva:", pick)
-    st, mk = opi.get("/markets")
-    if isinstance(mk, list):
-        per = Counter()
-        for m in mk:
-            if m.get("sportId") in pick and not m.get("playerProp") and m.get("marketType") in ("1x2", "moneyline", "totals"):
-                key = (m.get("sportId"), m.get("marketType"), m.get("period"))
-                if per[key] < 3:
-                    log("  piac:", json.dumps(m, ensure_ascii=False)[:300])
-                per[key] += 1
-        log("piacfajták:", per.most_common(20))
-    for sid in pick:
-        log(f"\n== sport {sid}: bajnokságok ==")
-        st, tours = opi.get("/tournaments", sportId=sid)
-        busy = sorted([t for t in tours if (t.get("futureFixtures") or 0) + (t.get("upcomingFixtures") or 0) > 0],
-                      key=lambda t: -((t.get("upcomingFixtures") or 0) * 50 + (t.get("futureFixtures") or 0))) if isinstance(tours, list) else []
-        for t in busy[:25]:
-            log(" ", t.get("tournamentId"), "|", t.get("categoryName"), "-", t.get("tournamentName"),
-                "| közelgő:", t.get("upcomingFixtures"), "| jövőbeli:", t.get("futureFixtures"))
-        for chunk in (busy[:5], busy[5:10]):
-            tids = ",".join(str(t["tournamentId"]) for t in chunk)
-            if not tids:
-                continue
-            st, pin = opi.get("/odds-by-tournaments", tournamentIds=tids, bookmaker="pinnacle")
-            log("pinnacle", tids, "->", st, "| meccsek:", len(pin) if isinstance(pin, list) else str(pin)[:120])
-            if isinstance(pin, list):
-                c = Counter()
-                byt = Counter(fx.get("tournamentId") for fx in pin)
-                for fx in pin:
-                    for b in (fx.get("bookmakerOdds") or {}).values():
-                        c.update((b.get("markets") or {}).keys())
-                log("   bajnokságonként:", dict(byt), "| leggyakoribb piacok:", c.most_common(8))
-    log("felhasznált hívás:", op["used"])
+    log("PinnFeed felderítés", now.strftime("%Y-%m-%d %H:%M UTC"))
+    if not KEY:
+        log("HIBA: nincs PINNFEED_KEY titok beállítva a GitHubon.")
+        return
+    pf = {}
+    st, sp = bot.pf_get(KEY, pf, "/v1/sports")
+    log("sportok:", st, json.dumps(sp, ensure_ascii=False)[:1500])
+    for sport in bot.PF_SPORTS:
+        st, d = bot.pf_get(KEY, pf, "/v1/odds", sport=sport, live="prematch", main="true",
+                           market="moneyline,total", limit=3)
+        log(f"\n== {sport} minta ==", st)
+        log(json.dumps(d, ensure_ascii=False)[:3000])
+    state = {"notes": []}
+    events = bot.pf_fetch(state, now)
+    log("\nfeldolgozott meccsek (48 órán belül):", len(events), "| megjegyzés:", state["notes"])
+    for e in events[:8]:
+        log(" ", e["kind"], e["start"].strftime("%m-%d %H:%M"), e["league"], "|", e["home"], "-", e["away"],
+            "|", {k: round(v, 3) for k, v in e["h2h"].items()}, "| gól:", {f"{k[0]} {k[1]}": round(v, 3) for k, v in list(e["tot"].items())[:2]})
+    st2 = {"value_list": [], "close_hist": {}, "open_bets": []}
+    rows = bot.pf_value_rows(st2, events, now)
+    log("értéklista-sorok:", len(rows))
+    for r in rows[:6]:
+        log(" ", r["market"], "|", r["home"], "-", r["away"], "|", r["tip"], "| min.", r["min_odds"])
+    log("hívások:", state.get("pf", {}).get("used"), "+", pf.get("used"))
 
 
 if __name__ == "__main__":
