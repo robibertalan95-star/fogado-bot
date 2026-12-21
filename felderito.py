@@ -44,6 +44,9 @@ def main():
     st2 = {"value_list": [], "close_hist": {}, "open_bets": []}
     rows = bot.pf_value_rows(st2, events, now)
     log("értéklista-sorok:", len(rows))
+    from collections import Counter
+    log("limitek:", Counter(int(e.get("limit", 0)) for e in events).most_common(12))
+    log("bajnokságok a sorokban:", Counter(r["market"].split(" – ")[0] for r in rows).most_common(25))
     for r in rows[:6]:
         log(" ", r["market"], "|", r["home"], "-", r["away"], "|", r["tip"], "| min.", r["min_odds"])
     log("hívások:", state.get("pf", {}).get("used"), "+", pf.get("used"))

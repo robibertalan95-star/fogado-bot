@@ -187,6 +187,7 @@ PF_DAILY_MAX = 900        # napi hívás-plafon (a keret 1000)
 PF_PAGE = 1000            # meccs/lekérés
 PF_MAX_PAGES = 3          # sportonként legfeljebb ennyi oldal
 PF_MAX_ROWS = 100         # értéklista: legfeljebb ennyi PinnFeed-sor
+PF_MIN_LIMIT = 500        # csak ahol a Pinnacle legalább ennyi tétet enged (komolyabb, likvid bajnokságok)
 # ---------------------------------------------
 
 FD_URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
@@ -1394,10 +1395,11 @@ def pf_parse(raw, now):
             continue
         if not e.get("home") or not e.get("away"):
             continue
-        h2h, tot = {}, {}
+        h2h, tot, lim = {}, {}, 0
         for m in e.get("markets") or []:
             if m.get("live") or m.get("alternate") or (m.get("period") not in (0, None)):
                 continue
+            lim = max(lim, to_float(m.get("maxStake")) or 0)
             outs = m.get("outcomes") or []
             if m.get("type") == "moneyline":
                 probs = {}
@@ -1420,7 +1422,8 @@ def pf_parse(raw, now):
         if h2h or tot:
             league = e.get("league") or {}
             out.append({"id": e.get("id"), "kind": kind, "start": start, "home": str(e["home"]),
-                        "away": str(e["away"]), "league": str(league.get("name") or ""), "h2h": h2h, "tot": tot})
+                        "away": str(e["away"]), "league": str(league.get("name") or ""), "h2h": h2h, "tot": tot,
+                        "limit": lim})
     return out
 
 
@@ -1494,8 +1497,8 @@ def pf_value_rows(state, events, now):
     """Értéklista-sorok azokra a PinnFeed-meccsekre, amelyeket a bot más forrásból nem lát."""
     known = [v for v in state.get("value_list", []) if v.get("src") != "PinnFeed"] + list(state.get("close_hist", {}).values()) + state["open_bets"]
     rows = []
-    for ev in sorted(events, key=lambda e: e["start"]):
-        if ev["start"] > now + timedelta(hours=VALUE_HOURS):
+    for ev in sorted(events, key=lambda e: -e.get("limit", 0)):   # előbb a legnagyobb bajnokságok
+        if ev["start"] > now + timedelta(hours=VALUE_HOURS) or ev.get("limit", 0) < PF_MIN_LIMIT:
             continue
         if any(pf_kind(x.get("sport", "")) == ev["kind"] and pf_find([ev], x["sport"], x["home"], x["away"],
                                                                      parse_iso(x["commence"])) for x in known):
@@ -1518,7 +1521,7 @@ def pf_value_rows(state, events, now):
                          "away": ev["away"], "pick": side, "point": point,
                          "tip": tip_label(sport, mk, side, point, ev["home"], ev["away"]),
                          "fair": round(1 / p, 2), "min_odds": round(need, 2)})
-    return rows[:PF_MAX_ROWS]
+    return sorted(rows[:PF_MAX_ROWS], key=lambda r: r["commence"])
 
 
 # ---------- Telegram ----------
