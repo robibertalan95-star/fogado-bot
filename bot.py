@@ -44,8 +44,9 @@ Ebből (1) a már futó tippek kezdés előtti Pinnacle-esélyét frissíti Odds
 (pontosabb CLV, és a kredit új ligákra marad), (2) az értéklistára felteszi azokat a
 foci- és teniszmeccseket, amelyeket a bot más forrásból nem lát (minimum oddsszal).
 
-TELEGRAM: futásonként legfeljebb 5 tipp, este napi összefoglaló. A tippek
-eredményét és CLV-jét magától követi.
+TELEGRAM: a teszt alatt (WEEKLY_ONLY = True) csak heti 1 jelentés megy, hétfőn 9:00-kor
+(magyar idő), a heti.yml indítja: python3 bot.py --heti. A tippeket (futásonként legfeljebb 5)
+üzenet nélkül is feljegyzi, és az eredményüket, CLV-jüket magától követi.
 
 Csak a Python alapkönyvtárát használja. Kimenet: data.json.
 """
@@ -56,6 +57,7 @@ import io
 import json
 import math
 import os
+import sys
 import time
 import unicodedata
 import urllib.error
@@ -124,7 +126,10 @@ OTHER = {  # más sportok (próbával indulnak); a tenisz-tornák automatikusan
 TIPS_PER_RUN = 5          # Telegram: legfeljebb ennyi tipp futásonként
 GO_LIVE_MIN_TIPS = 50     # átállás: ennyi tipp záró-odds méréssel kell
 GO_LIVE_MIN_CLV = 0.01    # átállás: ennyi átlagos CLV kell (a minimum oddsra számolva)
-SUMMARY_HOUR_UTC = 19     # napi összefoglaló a 19:00 UTC-s futásnál
+WEEKLY_ONLY = True        # teszt alatt: csak a heti jelentés megy Telegramra (False: tippek + napi összefoglaló is)
+WEEKLY_HOUR = 9           # heti jelentés: hétfőn ennyi órakor, magyar idő szerint
+WEEKLY_PATH = "heti.json" # melyik hét jelentése ment már ki (külön fájl, hogy ne ütközzön a data.json-nal)
+SUMMARY_HOUR_UTC = 19     # napi összefoglaló a 19:00 UTC-s futásnál (csak ha WEEKLY_ONLY = False)
 TIPPMIX_URL = "https://www.tippmixpro.hu/"   # a tippekben szereplő link
 CLOSE_KEEP_DAYS = 3       # záró valós oddsok: ennyi napig látszanak az oldalon
 # ÁRNYÉKBOT: más szabályokkal csendben "tippel" ugyanazokra a meccsekre, és méri a CLV-t.
@@ -1545,8 +1550,9 @@ def tg_chat(state, token):
                 state["tg_chat"] = str(chat["id"])
                 tg_send(state, token, state["tg_chat"],
                         "✅ <b>A Fogadó bot kapcsolódott.</b>\n"
-                        "Ide küldöm a tippeket (naponta 3 ellenőrzés, csak ha van értékes meccs), "
-                        "és esténként egy összefoglalót.")
+                        + ("A teszt alatt heti egy jelentést küldök, hétfőn reggel 9-kor." if WEEKLY_ONLY else
+                           "Ide küldöm a tippeket (naponta 3 ellenőrzés, csak ha van értékes meccs), "
+                           "és esténként egy összefoglalót."))
                 return state["tg_chat"]
     except Exception as e:
         state["notes"].append(f"Telegram: a csevegés nem található ({e}).")
@@ -1634,6 +1640,12 @@ def telegram(state, now):
     done = state.pop("_done", [])
     st = tip_stats(state)
     state["tips"] = st
+    if WEEKLY_ONLY:
+        # csendes mód: a tipp ugyanúgy bekerül a mérésbe (tip_sent), csak üzenet nem megy róla
+        for b in sorted(new, key=lambda b: -b["edge"])[:TIPS_PER_RUN]:
+            b["tip_sent"] = True
+        state["tips"] = tip_stats(state)
+        return
     if not token:
         return
     chat = tg_chat(state, token)
@@ -1672,6 +1684,75 @@ def telegram(state, now):
                 + f"Átállás valódi pénzre: {status}"
                 + (f"\n{h(shadow_line(state))}" if shadow_line(state) else "")
                 + (f"\n{url}" if url else ""))
+
+
+# ---------- heti jelentés ----------
+def pct(x):
+    return f"{x * 100:+.1f}%" if x is not None else "még nincs"
+
+
+def weekly_text(state, today):
+    """today: a jelentés napja (magyar dátum). Az előző 7 nap meccseit összegzi, plusz az összesítést."""
+    first, last = today - timedelta(days=7), today - timedelta(days=1)
+    lo, hi = first.isoformat(), last.isoformat()
+    week = {"open_bets": [b for b in state["open_bets"] if lo <= b["date"] <= hi],
+            "settled": [b for b in state["settled"] if lo <= b["date"] <= hi]}
+    w, t = tip_stats(week), tip_stats(state)
+    lines = ["📊 <b>Heti jelentés</b> · " + first.strftime("%m.%d.") + "–" + last.strftime("%m.%d."), "",
+             "<b>Elmúlt 7 nap</b>",
+             f"Tippek: {w['sent']} · lezárt: {w['settled']} (nyert: {w['wins']})",
+             f"ROI: {pct(w['roi'])} · CLV: {pct(w['clv'])} ({w['measured']} mért)"]
+    done = [b for b in week["settled"] if b.get("tip_sent")]
+    for b in done[-10:]:
+        icon = {"nyert": "✅", "vesztett": "❌"}.get(b["result"], "↩️")
+        lines.append(f"{icon} {h(b['home'])} – {h(b['away'])}: {h(b.get('score') or '-')} · "
+                     f"{h(b.get('tip') or b['pick'])} ({b['tip_odds']:.2f})")
+    if len(done) > 10:
+        lines.append(f"… és még {len(done) - 10} (a weboldalon)")
+    status = "IGEN ✅" if t["go_live"] else f"MÉG NEM (kell: {GO_LIVE_MIN_TIPS} mért tipp és +1% CLV)"
+    lines += ["", "<b>Összesen</b>",
+              f"Tippek: {t['sent']} · lezárt: {t['settled']} (nyert: {t['wins']})",
+              f"ROI (a minimum oddsra számolva): {pct(t['roi'])}",
+              f"Átlagos CLV: {pct(t['clv'])} ({t['measured']} mért)",
+              f"Virtuális egyenleg: {state.get('equity', START_BANK):.2f} (indulás: {START_BANK:.0f})"]
+    if t["by_market"]:
+        lines.append("Piaconként: " + h(" · ".join(f"{k}: {pct(v['clv'])} ({v['n']})"
+                                                    for k, v in t["by_market"].items())))
+    lines.append(f"Átállás valódi pénzre: {status}")
+    if shadow_line(state):
+        lines.append(h(shadow_line(state)))
+    lines += ["", f"Utolsó frissítés: {h(state.get('updated', '-'))}"]
+    if page_url():
+        lines.append(page_url())
+    return "\n".join(lines)
+
+
+def weekly(send):
+    """Hetente egyszer küld, hétfőn WEEKLY_HOUR után. send=False: csak kiírja (próba)."""
+    from zoneinfo import ZoneInfo
+    local = utcnow().astimezone(ZoneInfo("Europe/Budapest"))
+    state = load_state()
+    state["notes"] = []
+    text = weekly_text(state, local.date())
+    if not send:
+        print(text)
+        return
+    if local.weekday() != 0 or local.hour < WEEKLY_HOUR:
+        print("Most nincs jelentésidő (hétfő 9:00 után, magyar idő szerint).")
+        return
+    week = local.strftime("%G-W%V")
+    if os.path.exists(WEEKLY_PATH):
+        with open(WEEKLY_PATH, encoding="utf-8") as f:
+            if json.load(f).get("week") == week:
+                print("Az e heti jelentés már kiment.")
+                return
+    token = os.environ.get("TELEGRAM_TOKEN", "").strip()
+    chat = tg_chat(state, token) if token else None
+    if not chat or not tg_send(state, token, chat, text):
+        raise SystemExit("A heti jelentés nem ment ki: " + ("; ".join(state["notes"]) or "nincs TELEGRAM_TOKEN"))
+    with open(WEEKLY_PATH, "w", encoding="utf-8") as f:
+        json.dump({"week": week, "sent": local.strftime("%Y-%m-%d %H:%M")}, f)
+    print("Heti jelentés elküldve.")
 
 
 # ---------- futás ----------
@@ -1861,4 +1942,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--heti" in sys.argv:
+        weekly(send=True)
+    elif "--heti-proba" in sys.argv:
+        weekly(send=False)
+    else:
+        main()
