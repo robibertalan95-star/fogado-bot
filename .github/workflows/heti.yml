@@ -1,0 +1,51 @@
+name: Heti jelentes
+
+# Hetfo 9:00, magyar ido. A GitHub idozitoje gyakran 40-60 percet kesik, ezert korabban indul,
+# es itt varja meg a pontos 9:00-t (teli-nyari idoszamitas szerint is). A kesobbi inditasok
+# tartalekok: ha a jelentes mar kiment (heti.json), nem kuldenek ujra.
+# Kezi inditas: csak kiirja a jelentest a naploba, Telegramra nem kuld.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+    - cron: "17 6 * * 1"
+    - cron: "41 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: heti-jelentes
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Varakozas 9:00-ig
+        if: github.event_name == 'schedule'
+        run: |
+          s=$(( $(TZ=Europe/Budapest date -d "09:00" +%s) - $(date +%s) ))
+          if [ "$s" -gt 0 ]; then echo "Varok $s masodpercet"; sleep "$s"; fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Proba (nem kuld)
+        if: github.event_name != 'schedule'
+        run: python3 bot.py --heti-proba
+      - name: Heti jelentes kuldese
+        if: github.event_name == 'schedule'
+        run: python3 bot.py --heti
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      - name: Mentes
+        if: github.event_name == 'schedule'
+        run: |
+          git config user.name "fogado-bot"
+          git config user.email "bot@users.noreply.github.com"
+          [ -f heti.json ] || exit 0
+          git add heti.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Heti jelentes elkuldve"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1

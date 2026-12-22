@@ -42,13 +42,13 @@ svg{width:100%;height:140px;display:block}
   <div><div class="k">Lezárt / nyitott</div><div class="v" id="cnt">–</div></div>
 </div></div>
 
-<div class="card"><h2>📲 Telegram-tippek eredménye</h2>
-<div class="note" style="margin-bottom:6px">A bot magától követi a Telegramra küldött tippeket, úgy számolva, mintha pont a minimum oddsot kaptad volna.</div>
+<div class="card"><h2>📲 A bot tippjeinek eredménye</h2>
+<div class="note" style="margin-bottom:6px">A bot magától követi a tippjeit (a teszt alatt Telegramra csak heti jelentés megy, hétfőn 9-kor), úgy számolva, mintha pont a minimum oddsot kaptad volna.</div>
 <div class="grid" id="tips"></div></div>
 
 <div class="card"><h2>📈 Profit és várható profit</h2>
 <div class="note" style="margin-bottom:6px"><b>Tényleges profit</b>: amit a lezárt tippek valóban hoztak. <b>Várható profit</b>: amit a záró odds (CLV) alapján „járt volna” – ez kiszűri a szerencsét. Ha hosszú távon a tényleges a várható körül mozog, a bot jól méri az előnyt. Virtuális pénz, a tippben szereplő minimum oddsra és a bot tétjére (a keret ~1%-a) számolva.</div>
-<div class="seg" id="pmode"><button data-m="tip" class="on">Telegram-tippek</button><button data-m="all">Minden fogadás</button></div>
+<div class="seg" id="pmode"><button data-m="tip" class="on">Tippek</button><button data-m="all">Minden fogadás</button></div>
 <div class="grid" id="ptiles"></div>
 <svg id="pch" viewBox="0 0 300 170" preserveAspectRatio="none"></svg>
 <div class="lg"><span><i style="background:#2563eb"></i>Tényleges profit</span><span><i style="background:#ea580c"></i>Várható profit (CLV)</span><span><i style="background:currentColor;opacity:.3"></i>Nulla</span></div>
@@ -179,7 +179,7 @@ fetch("data.json?"+Date.now()).then(function(r){return r.json()}).then(function(
   line($("ch"),(d.history||[]).map(function(x){return x.equity}),d.start_bank);
 
   var tp=d.tips||{sent:0,settled:0,wins:0,measured:0,clv:null,roi:null,go_live:false};
-  $("tips").innerHTML=[["Küldött tipp",tp.sent],["Lezárt (nyert)",tp.settled+" ("+tp.wins+")"],
+  $("tips").innerHTML=[["Tippek",tp.sent],["Lezárt (nyert)",tp.settled+" ("+tp.wins+")"],
     ["ROI",pc(tp.roi)],["Átlagos CLV",pc(tp.clv)+' <span class="mut">('+tp.measured+')</span>'],
     ["Átállás valódi pénzre",tp.go_live?'<span class="ok">IGEN ✅</span>':'<span class="warn">MÉG NEM</span>'],
     ["Feltétel",'<span class="mut">50 mért tipp, +1% CLV</span>']].concat(Object.keys(tp.by_market||{}).map(function(k){var m=tp.by_market[k];return ["CLV – "+esc(k),pc(m.clv)+' <span class="mut">('+m.n+')</span>']})).map(function(x){
