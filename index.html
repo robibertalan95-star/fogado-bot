@@ -46,8 +46,18 @@ svg{width:100%;height:140px;display:block}
 <div class="note" style="margin-bottom:6px">A bot magától követi a tippjeit (a teszt alatt Telegramra csak heti jelentés megy, hétfőn 9-kor), úgy számolva, mintha pont a minimum oddsot kaptad volna.</div>
 <div class="grid" id="tips"></div></div>
 
+<div class="card" id="wcard" style="display:none"><h2>💰 50 000 Ft-os teszt – pluszos vagy mínuszos?</h2>
+<div class="note" style="margin-bottom:6px">Minden stratégia külön, virtuális <b>50 000 Ft</b>-tal indult. Szelvényenként 1% tét (kb. 500 Ft), egyszerre max. 10% nyitva, az összodds max. 3.0. A <b>mix</b> több meccs egy szelvényen: mindnek be kell jönnie. A számítás a minimum oddsra megy, nem a TippmixPro valódi oddsára.</div>
+<div class="v" id="wsum" style="font-size:17px;margin-bottom:6px"></div>
+<div class="scroll"><table id="wal"></table></div>
+<div class="note" id="wnote" style="margin:6px 0"></div>
+<h2 style="margin-top:12px">🧩 Mix-szelvények</h2>
+<div class="scroll"><table id="mix"></table></div>
+<details style="margin-top:12px"><summary><b>Lezárt egyes szelvények</b> (koppints)</summary>
+<div class="scroll"><table id="wdone"></table></div></details></div>
+
 <div class="card"><h2>📈 Profit és várható profit</h2>
-<div class="note" style="margin-bottom:6px"><b>Tényleges profit</b>: amit a lezárt tippek valóban hoztak. <b>Várható profit</b>: amit a záró odds (CLV) alapján „járt volna” – ez kiszűri a szerencsét. Ha hosszú távon a tényleges a várható körül mozog, a bot jól méri az előnyt. Virtuális pénz, a tippben szereplő minimum oddsra és a bot tétjére (a keret ~1%-a) számolva.</div>
+<div class="note" style="margin-bottom:6px"><b>Tényleges profit</b>: amit a lezárt tippek valóban hoztak. <b>Várható profit</b>: amit a záró odds (CLV) alapján „járt volna” – ez kiszűri a szerencsét. Ha hosszú távon a tényleges a várható körül mozog, a bot jól méri az előnyt. Virtuális forint, a tippben szereplő minimum oddsra és a bot tétjére (a keret ~1%-a) számolva.</div>
 <div class="seg" id="pmode"><button data-m="tip" class="on">Tippek</button><button data-m="all">Minden fogadás</button></div>
 <div class="grid" id="ptiles"></div>
 <svg id="pch" viewBox="0 0 300 170" preserveAspectRatio="none"></svg>
@@ -167,13 +177,38 @@ function renderProfit(d,mode){
     a.href=URL.createObjectURL(blob);a.download="fogado-bot-profit.csv";document.body.appendChild(a);a.click();a.remove();
   };
 }
+function ftf(x){return Math.round(x).toLocaleString("hu-HU")+" Ft"}
+function sft(x){return '<b class="'+cls(x)+'">'+(x>0?"+":"")+ftf(x)+'</b>'}
+function renderWallets(d){
+  var R=d.wallet_summary;if(!R||!R.length)return;
+  $("wcard").style.display="";
+  var tot=R.reduce(function(s,r){return s+r.profit},0),n=R.reduce(function(s,r){return s+r.n},0);
+  $("wsum").innerHTML=n?"Összesen: "+sft(tot)+' <span class="mut" style="font-size:13px">('+R.length+" tárca, "+ftf(R.length*d.start_bank)+")</span>":"Még nincs lezárt szelvény";
+  table($("wal"),["Stratégia","Egyenleg","+/−","Nyert / lezárt","Nyitott","CLV"],R.map(function(r){
+    return [(r.mix?"🧩 ":"")+esc(r.name),ftf(r.equity),r.n?sft(r.profit):'<span class="mut">–</span>',r.wins+" / "+r.n,
+      esc(r.open),r.clv_n?'<span class="'+cls(r.clv)+'">'+pc(r.clv)+'</span>':'<span class="mut">–</span>']}));
+  var retro=R.reduce(function(s,r){return s+r.retro},0);
+  $("wnote").textContent=(retro?retro+" szelvény visszamenőleg került be (⏪): a teszt előtt már lezárt tippek, az akkor mentett oddsokkal. Mix ezekből nem lett volna, mert bármelyik kettő összodds-a 3.0 fölött van. ":"")+
+    "Ugyanaz a meccs több tárcában is szerepelhet, ezért az összesen sor nem független fogadásokból áll.";
+  var W=d.wallets||{},mix=[],one=[],RC={"nyert":"ok","vesztett":"bad"},LI={win:"✅",loss:"❌",push:"↩️",void:"↩️"};
+  R.forEach(function(r){var w=W[r.id];if(!w)return;
+    w.open.concat(w.done).forEach(function(s){var x={r:r,s:s,t:s.legs.map(function(l){return l.commence}).sort()[0]};
+      if(r.mix)mix.push(x);else if(s.result)one.push(x)})});
+  function res(s){return s.result?'<span class="'+(RC[s.result]||"mut")+'">'+esc(s.result)+'</span>':'<span class="tag warn">nyitott</span>'}
+  function legs(s){return s.legs.map(function(l){return (LI[l.res]||(s.result?"➖":"⏳"))+" "+esc(l.home+" – "+l.away)+": <b>"+esc(l.tip)+"</b>"+(l.score&&l.score!=="-"?" ("+esc(l.score)+")":"")}).join("<br>")}
+  function desc(a,b){return a.t<b.t?1:-1}
+  table($("mix"),["Állás","Meccsek","Összodds","Tét","Kezdés"],mix.sort(function(a,b){return (!!a.s.result-!!b.s.result)||desc(a,b)}).slice(0,60).map(function(x){var s=x.s;
+    return [res(s)+(s.result?"<br>"+sft(s.profit):"")+'<br><span class="mut">'+esc(x.r.name.split(" (")[0])+'</span>',legs(s),esc(s.odds),ftf(s.stake),esc(lt(x.t))]}));
+  table($("wdone"),["Profit","Meccs és tipp","Stratégia","Odds","Tét","Kezdés"],one.sort(desc).slice(0,60).map(function(x){var s=x.s;
+    return [(s.retro?"⏪ ":"")+sft(s.profit),legs(s),esc(x.r.name),esc(s.odds),ftf(s.stake),esc(lt(x.t))]}));
+}
 var ST={"AKTÍV":"ok","PRÓBA":"warn","KIZÁRVA":"bad"};
 fetch("data.json?"+Date.now()).then(function(r){return r.json()}).then(function(d){
   $("upd").textContent="Utolsó frissítés: "+d.updated+" · virtuális pénz, nem valódi fogadás";
   var pf=d.equity-d.start_bank;
-  $("eq").textContent=fmt(d.equity);
-  $("pf").textContent=sgn(pf);$("pf").className="v "+cls(pf);
-  $("cash").textContent=fmt(d.cash);
+  $("eq").textContent=ftf(d.equity);
+  $("pf").textContent=(pf>0?"+":"")+ftf(pf);$("pf").className="v "+cls(pf);
+  $("cash").textContent=ftf(d.cash);
   var real=d.settled.filter(function(b){return !b.paper}), ropen=d.open_bets.filter(function(b){return !b.paper});
   $("cnt").textContent=real.length+" / "+ropen.length;
   line($("ch"),(d.history||[]).map(function(x){return x.equity}),d.start_bank);
@@ -184,6 +219,7 @@ fetch("data.json?"+Date.now()).then(function(r){return r.json()}).then(function(
     ["Átállás valódi pénzre",tp.go_live?'<span class="ok">IGEN ✅</span>':'<span class="warn">MÉG NEM</span>'],
     ["Feltétel",'<span class="mut">50 mért tipp, +1% CLV</span>']].concat(Object.keys(tp.by_market||{}).map(function(k){var m=tp.by_market[k];return ["CLV – "+esc(k),pc(m.clv)+' <span class="mut">('+m.n+')</span>']})).map(function(x){
     return '<div><div class="k">'+x[0]+'</div><div class="v" style="font-size:17px">'+x[1]+'</div></div>'}).join("");
+  renderWallets(d);
   renderProfit(d,"tip");
   Array.prototype.forEach.call(document.querySelectorAll("#pmode button"),function(btn){btn.onclick=function(){
     Array.prototype.forEach.call(document.querySelectorAll("#pmode button"),function(x){x.className=x===btn?"on":""});

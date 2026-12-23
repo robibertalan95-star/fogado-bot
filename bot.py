@@ -54,6 +54,7 @@ import calendar
 import csv
 import difflib
 import io
+import itertools
 import json
 import math
 import os
@@ -67,7 +68,7 @@ from datetime import datetime, timedelta, timezone
 
 # ---------------- BEÁLLÍTÁSOK ----------------
 MODEL_VERSION = 9
-START_BANK = 1000.0
+START_BANK = 50000.0      # virtuális induló tőke, Ft
 MIN_ODDS = 1.50           # ennél kisebb oddsra nem fogad
 MAX_ODDS = 3.00           # ennél nagyobb oddsra nem fogad (a szabály: max. 3.0)
 MIN_EDGE = 0.03           # min. 3% előny a Pinnacle-ből számolt valós eséllyel szemben
@@ -145,6 +146,44 @@ SHADOW = [
 ]
 SHADOW_MIN_N = 10         # ennyi mért tipp alatt az összefoglaló nem nevez meg "legjobbat"
 SHADOW_MAX_OPEN = 400     # biztonsági plafon a nyitott árnyéktippekre (data.json mérete)
+# 50 000 FT-OS TESZT: minden stratégia (a fenti szabályok és a mixek) külön, virtuális tárcával játszik.
+# Tárcánként a szokásos szabályok élnek: szelvényenként 1% tét, max. 10% nyitott, max. 3.0 (össz)odds,
+# egy meccs egyszerre csak egy szelvényen. Az elszámolás a minimum oddsra megy, mint a tippeknél.
+# MIX = kötés: csak UGYANANNÁL az irodánál elérhető lábakból, különböző meccsekről.
+MIXES = [
+    {"id": "mix2", "name": "Dupla mix (2 meccs)", "legs": 2, "min_leg": 1.20, "max_leg": 2.50,
+     "leg_edge": 0.01, "min_edge": MIN_EDGE},
+    {"id": "mix3", "name": "Hármas mix (3 meccs)", "legs": 3, "min_leg": 1.15, "max_leg": 2.00,
+     "leg_edge": 0.005, "min_edge": MIN_EDGE},
+    {"id": "mix_es", "name": "Esélyes mix (2 nagy esélyes)", "legs": 2, "min_leg": 1.15, "max_leg": 1.70,
+     "min_p": 0.60, "leg_edge": 0.0, "min_edge": 0.01},
+]
+MIX_PER_RUN = 3           # mix-tárcánként legfeljebb ennyi új szelvény futásonként
+MIX_POOL = 30             # irodánként legfeljebb ennyi (a legjobb) láb kombinálása
+WALLET_CREDITS = 4        # ennyi Odds API-kredit mehet futásonként pluszban a tárcák eredményeire
+WALLET_OP_CALLS = 3       # ennyi OddsPapi-hívás mehet futásonként a tárcák eredményeire
+WALLET_KEEP = 300         # tárcánként ennyi lezárt szelvényt őriz meg
+# Visszamenőleg: a teszt indulása (2026-12-23) előtt már lezárt tippek és árnyéktippek, a bot akkori
+# mentéseiből. (kezdés, sport, hazai, vendég, tipp, irodai odds, nyitó esély, záró esély, eredmény, végeredmény, tárcák)
+# Mix nem lett volna: bármely két tipp összodds-a 3.0 fölött van.
+RETRO = [
+    ("2026-12-19T17:45Z", "soccer_netherlands_eredivisie", "Fortuna Sittard", "Sparta Rotterdam",
+     "Sparta Rotterdam", 2.75, 0.3760, 0.3607, "win", "1-2", ("alap", "kis_elony")),
+    ("2026-12-20T11:30Z", "soccer_italy_serie_a", "Fiorentina", "Bologna",
+     "Fiorentina", 2.32, 0.4453, 0.4494, "loss", "1-3", ("alap", "kis_elony", "hazai")),
+    ("2026-12-20T13:30Z", "soccer_netherlands_eredivisie", "Feyenoord", "FC Twente Enschede",
+     "Feyenoord", 2.20, 0.4723, 0.4750, "loss", "1-4", ("alap", "kis_elony", "hazai")),
+    ("2026-12-20T19:45Z", "soccer_italy_serie_a", "Atalanta BC", "Napoli",
+     "Atalanta BC", 2.64, 0.3913, 0.3740, "loss", "2-2", ("alap", "kis_elony", "hazai")),
+    ("2026-12-21T20:00Z", "soccer_spain_la_liga", "Athletic Bilbao", "Real Betis",
+     "Athletic Bilbao", 2.01, 0.5077, 0.5045, "win", "2-1", ("kis_elony",)),
+    ("2026-12-21T23:05Z", "basketball_op_1680", "Boca Juniors", "Ferro Carril Oeste",
+     "Ferro Carril Oeste", 2.70, 0.3850, 0.3475, "win", "-", ("alap", "kis_elony")),
+    ("2026-12-22T01:10Z", "basketball_nba", "New Orleans Pelicans", "Memphis Grizzlies",
+     "New Orleans Pelicans", 2.65, 0.3854, None, "loss", "90-102", ("kis_elony",)),
+    ("2026-12-22T19:00Z", "basketball_op_1189", "Beliers de Kemper - UJAP 1984", "Asc Denain Voltaire Ph",
+     "Asc Denain Voltaire Ph", 1.80, 0.5689, None, "loss", "75-74", ("kis_elony",)),
+]
 # MÁSODIK FORRÁS: OddsPapi (ingyenes csomag: havi 250 hívás). A kulcs: ODDSPAPI_KEY titok.
 # Csak olyan bajnokságok, amelyeket a The Odds API-ból NEM kérünk le (így nincs dupla tipp).
 OP_MONTHLY = 250          # havi hívás-keret
@@ -634,6 +673,26 @@ def migrate_v8(s):
     return s
 
 
+def rescale_bank(s):
+    """Ha az induló tőke változott (1000 -> 50 000 Ft), minden pénzösszeget arányosan átvált."""
+    old = s.get("start_bank") or START_BANK
+    if old == START_BANK:
+        return s
+    k = START_BANK / old
+    for b in s.get("open_bets", []) + s.get("settled", []):
+        for f in ("stake", "profit"):
+            if isinstance(b.get(f), (int, float)):
+                b[f] = round(b[f] * k, 2)
+    for x in s.get("history", []):
+        x["equity"] = round(x["equity"] * k, 2)
+    for f in ("cash", "equity"):
+        if f in s:
+            s[f] = round(s[f] * k, 2)
+    s["start_bank"] = START_BANK
+    print(f"Induló tőke átváltva: {old:g} -> {START_BANK:g} Ft")
+    return s
+
+
 def load_state():
     if os.path.exists(DATA_PATH):
         try:
@@ -646,7 +705,7 @@ def load_state():
                 return fresh_state()
             for k, v in fresh_state().items():
                 s.setdefault(k, v)
-            return s
+            return rescale_bank(s)
         except Exception as e:
             print("Állapot beolvasási hiba, újrakezdés:", e)
     return fresh_state()
@@ -751,6 +810,7 @@ def process_events(state, sport, events, now, cands, mks):
                 record_clv(state, bet, fp[k])
         # árnyékbot: ugyanazokból az adatokból, plusz lekérés nélkül
         shadow_event(state, sport, ev, kick, now, fp, info, best)
+        wallet_event(state, sport, ev, kick, now, fp, info)
         # meccsenként csak egy fogadás
         if bet or not (now < kick < now + timedelta(hours=LOOKAHEAD_HOURS)):
             continue
@@ -819,12 +879,14 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
         if not pick:
             continue
         edge, mk, side, point, price, p = pick
-        sh["open"].append({"sid": st["id"], "event": eid, "sport": sport, "mk": mk,
-                           "pick": side, "point": point,
-                           "commence": kick.strftime("%Y-%m-%dT%H:%MZ"),
-                           "odds": round(price, 2), "min_odds": round((1 + e_lo) / p, 2),
-                           "p_open": round(p, 4), "p_close": None,
-                           "home": home, "away": ev.get("away_team", "")})
+        t = {"sid": st["id"], "event": eid, "sport": sport, "mk": mk,
+             "pick": side, "point": point,
+             "commence": kick.strftime("%Y-%m-%dT%H:%MZ"),
+             "odds": round(price, 2), "min_odds": round((1 + e_lo) / p, 2),
+             "p_open": round(p, 4), "p_close": None,
+             "home": home, "away": ev.get("away_team", "")}
+        sh["open"].append(t)
+        state.setdefault("_slips", []).append((st["id"], [make_leg(t)]))
 
 
 def shadow_close(state, now):
@@ -877,6 +939,246 @@ def shadow_line(state):
     return txt
 
 
+# ---------- 50 000 Ft-os tárcák: egyes tippek és mixek ----------
+def wallet_defs():
+    return SHADOW + MIXES
+
+
+def make_leg(t):
+    """Egy szelvény egyik meccse. min_odds: ezzel az oddsszal számol el."""
+    leg = {k: t.get(k) for k in ("event", "sport", "mk", "pick", "point", "commence", "home", "away",
+                                 "odds", "min_odds", "p_open", "p_close")}
+    leg["tip"] = tip_label(t["sport"], t["mk"], t["pick"], t.get("point"), t["home"], t["away"])
+    leg["res"] = None
+    return leg
+
+
+def wallet_legs(state):
+    """Minden nyitott szelvény minden, még eredmény nélküli lába."""
+    return [l for w in state.get("wallets", {}).values() for s in w["open"] for l in s["legs"] if not l["res"]]
+
+
+def wallet_equity(w):
+    return w["cash"] + sum(s["stake"] for s in w["open"])
+
+
+def wallet_place(w, legs, book="", retro=False):
+    """Szelvény megkötése a szabályok szerint; False, ha valamelyik szabály nem engedi."""
+    odds = price = 1.0
+    for l in legs:
+        odds *= l["min_odds"]
+        price *= l["odds"]
+    if price > MAX_ODDS + 1e-9 or price < MIN_ODDS:
+        return False
+    used = {l["event"] for s in w["open"] for l in s["legs"]}
+    if any(l["event"] in used for l in legs):
+        return False
+    equity = wallet_equity(w)
+    stake = float(math.floor(equity * MAX_STAKE_PCT / 10) * 10)   # 10 Ft-ra lefelé kerekítve
+    exposure = sum(s["stake"] for s in w["open"])
+    if stake <= 0 or exposure + stake > MAX_EXPOSURE * equity:
+        return False
+    w["cash"] = round(w["cash"] - stake, 2)
+    w["open"].append({"legs": legs, "odds": round(odds, 2), "stake": stake, "book": book, "retro": retro})
+    return True
+
+
+def wallet_settle(w):
+    """Lezárja azokat a szelvényeket, amelyeknek már biztos a sorsa: egy vesztes láb elég a
+    vesztéshez, a visszajáró/érvénytelen láb 1.00-s oddsszal számít."""
+    still = []
+    for s in w["open"]:
+        res = [l["res"] for l in s["legs"]]
+        if "loss" in res:
+            result, pay = "vesztett", 0.0
+        elif all(res):
+            odds = 1.0
+            for l in s["legs"]:
+                if l["res"] == "win":
+                    odds *= l["min_odds"]
+            result = "nyert" if "win" in res else "visszajár"
+            pay = s["stake"] * odds
+        else:
+            still.append(s)
+            continue
+        w["cash"] = round(w["cash"] + pay, 2)
+        s["result"], s["profit"] = result, round(pay - s["stake"], 2)
+        w["n"] += 1
+        w["wins"] += result == "nyert"
+        w["retro"] += bool(s["retro"])
+        if all(l.get("p_close") for l in s["legs"]):
+            v = 1.0
+            for l in s["legs"]:
+                v *= l["min_odds"] * l["p_close"]
+            w["clv_n"] += 1
+            w["clv"] = round(w["clv"] + v - 1, 4)
+        w["done"].append(s)
+    w["open"] = still
+    w["done"] = w["done"][-WALLET_KEEP:]
+
+
+def wallets_init(state, now):
+    """Tárcák létrehozása 50 000 Ft-tal. Első alkalommal a már lezárt tippeket is lejátssza."""
+    first = "wallets" not in state
+    ws = state.setdefault("wallets", {})
+    for d in wallet_defs():
+        ws.setdefault(d["id"], {"cash": START_BANK, "open": [], "done": [], "n": 0, "wins": 0,
+                                "retro": 0, "clv_n": 0, "clv": 0.0})
+    if not first:
+        return
+    need = {d["id"]: 1 + d.get("min_edge", MIN_EDGE) for d in SHADOW}
+    for i, (com, sport, home, away, pick, odds, po, pc, res, score, sids) in enumerate(RETRO):
+        for sid in sids:
+            leg = make_leg({"event": f"retro{i}", "sport": sport, "mk": "h2h", "pick": pick, "commence": com,
+                            "home": home, "away": away, "odds": odds, "min_odds": round(need[sid] / po, 2),
+                            "p_open": po, "p_close": pc})
+            leg.update(res=res, score=score)
+            wallet_place(ws[sid], [leg], retro=True)
+            wallet_settle(ws[sid])
+    # a már futó, még el nem kezdődött árnyéktippek is bekerülnek
+    for t in state.get("shadow", {}).get("open", []):
+        kick = parse_iso(t["commence"])
+        if kick and kick > now and t.get("home") and t["sid"] in ws:
+            wallet_place(ws[t["sid"]], [make_leg(t)])
+
+
+def wallet_event(state, sport, ev, kick, now, fp, info):
+    """Záró esély frissítése a szelvények lábain, és a mixekhez jó lábak gyűjtése irodánként."""
+    eid = ev.get("id")
+    if kick <= now:
+        return
+    for l in wallet_legs(state):
+        k = okey(l["mk"], l["pick"], l["point"])
+        if l["event"] == eid and k in fp:
+            l["p_close"] = round(fp[k], 4)
+    if kick >= now + timedelta(hours=LOOKAHEAD_HOURS):
+        return
+    pool = state.setdefault("_mix", {})
+    for bk in ev.get("bookmakers", []):
+        last = parse_iso(bk.get("last_update", "")) or now
+        if any(x in bk.get("key", "") for x in EXCLUDED_BOOKS) or (now - last).total_seconds() > STALE_MINUTES * 60:
+            continue
+        for mk in bk.get("markets", []):
+            for o in mk.get("outcomes", []):
+                pr = o.get("price")
+                pt = to_float(o.get("point")) if mk.get("key") != "h2h" else None
+                if not isinstance(pr, (int, float)) or pr <= 1 or not o.get("name") or not line_ok(mk.get("key"), pt):
+                    continue
+                k = okey(mk.get("key"), o["name"], pt)
+                if k not in fp or not (0 <= pr * fp[k] - 1 <= MAX_EDGE):
+                    continue
+                mkey, side, point = info[k]
+                pool.setdefault(bk.get("title", bk.get("key", "")), []).append({
+                    "event": eid, "sport": sport, "mk": mkey, "pick": side, "point": point,
+                    "commence": kick.strftime("%Y-%m-%dT%H:%MZ"), "home": ev.get("home_team", ""),
+                    "away": ev.get("away_team", ""), "odds": round(pr, 2), "p_open": round(fp[k], 4),
+                    "p_close": None, "_p": fp[k], "_edge": pr * fp[k] - 1})
+
+
+def build_mixes(pool, cfg):
+    """Az összes szabályos mix, a legnagyobb közös előnnyel kezdve: [(előny, iroda, lábak)]."""
+    out = []
+    for book, legs in pool.items():
+        by_event = {}   # meccsenként egy láb: a legnagyobb előnyű, ami a szabályba fér
+        for l in legs:
+            if not (cfg["min_leg"] <= l["odds"] <= cfg["max_leg"]) or l["_edge"] < cfg["leg_edge"] \
+                    or l["_p"] < cfg.get("min_p", 0):
+                continue
+            if l["event"] not in by_event or l["_edge"] > by_event[l["event"]]["_edge"]:
+                by_event[l["event"]] = l
+        good = sorted(by_event.values(), key=lambda l: -l["_edge"])[:MIX_POOL]
+        for combo in itertools.combinations(good, cfg["legs"]):
+            price = p = 1.0
+            for l in combo:
+                price *= l["odds"]
+                p *= l["_p"]
+            if MIN_ODDS <= price <= MAX_ODDS and price * p - 1 >= cfg["min_edge"]:
+                out.append((price * p - 1, book, combo))
+    return sorted(out, key=lambda x: -x[0])
+
+
+def wallet_mixes(state, pool):
+    n = 0
+    for cfg in MIXES:
+        w, placed = state["wallets"][cfg["id"]], 0
+        for _, book, combo in build_mixes(pool, cfg):
+            if placed >= MIX_PER_RUN:
+                break
+            # a minimum odds lábanként: együtt pont az elvárt előnyt adják
+            share = (1 + cfg["min_edge"]) ** (1 / len(combo))
+            legs = [make_leg(dict(l, min_odds=round(share / l["_p"], 4))) for l in combo]
+            placed += wallet_place(w, legs, book)
+        n += placed
+    return n
+
+
+def wallet_result(l, hs, as_):
+    l["res"] = outcome_result(l["mk"], l["pick"], l["point"], l["home"], l["away"], hs, as_)
+    l["score"] = f"{int(hs)}-{int(as_)}"
+
+
+def wallet_op_results(state, opi, now, done):
+    """OddsPapi-lábak eredménye; egy tipp egy hívás, akkor is, ha több tárcában szerepel."""
+    due = {}
+    for l in wallet_legs(state):
+        if is_op(l["sport"]) and parse_iso(l["commence"]) < now - timedelta(hours=4) \
+                and (l["event"], l["pick"], l["point"]) not in done:
+            due.setdefault((l["commence"], l["event"], l["mk"], l["pick"], l["point"]), []).append(l)
+    for _, legs in sorted(due.items(), key=lambda x: x[0][:2])[:WALLET_OP_CALLS]:
+        if opi.left() < 1:
+            break
+        res, _ = op_result(opi, legs[0])
+        for l in legs:
+            l["res"], l["score"] = res, "-"
+
+
+def wallets_run(state, now):
+    """A futás végén: eredmények, lezárás, majd az új szelvények megkötése és az összesítés."""
+    known = {(b["event"], b.get("mk", "h2h"), b["pick"], b.get("point")): b for b in state["settled"][-300:]}
+    for l in wallet_legs(state):
+        b = known.get((l["event"], l["mk"], l["pick"], l["point"]))
+        if b:
+            l["res"] = {"nyert": "win", "vesztett": "loss", "visszajár": "push"}.get(b["result"], "void")
+            l["score"] = b.get("score")
+        elif now - parse_iso(l["commence"]) > timedelta(days=5):
+            l["res"], l["score"] = "void", "-"
+    for w in state["wallets"].values():
+        wallet_settle(w)
+    for sid, legs in state.pop("_slips", []):
+        wallet_place(state["wallets"][sid], legs)
+    n = wallet_mixes(state, state.pop("_mix", {}))
+    if n:
+        state["notes"].append(f"50 000 Ft-os teszt: {n} új mix-szelvény.")
+    rows = []
+    for d in wallet_defs():
+        w = state["wallets"][d["id"]]
+        eq = round(wallet_equity(w), 2)
+        rows.append({"id": d["id"], "name": d["name"], "mix": "legs" in d, "equity": eq,
+                     "profit": round(eq - START_BANK, 2), "n": w["n"], "wins": w["wins"], "retro": w["retro"],
+                     "open": len(w["open"]), "clv_n": w["clv_n"],
+                     "clv": round(w["clv"] / w["clv_n"], 4) if w["clv_n"] else None})
+    state["wallet_summary"] = rows
+
+
+def ft(x, sign=False):
+    return format(round(x), "+,d" if sign else ",d").replace(",", " ") + " Ft"
+
+
+def wallet_lines(state):
+    """Sorok a heti jelentéshez: melyik tárca pluszos vagy mínuszos."""
+    rows = state.get("wallet_summary") or []
+    if not rows:
+        return []
+    out = ["", f"<b>{ft(START_BANK)}-os teszt</b> (tárcánként)"]
+    for r in rows:
+        if not r["n"]:
+            out.append(f"⚪ {h(r['name'])}: még nincs lezárt szelvény ({r['open']} nyitott)")
+            continue
+        icon = "🟢" if r["profit"] > 0 else "🔴" if r["profit"] < 0 else "⚪"
+        out.append(f"{icon} {h(r['name'])}: <b>{ft(r['profit'], True)}</b> ({r['wins']}/{r['n']} nyert)")
+    return out
+
+
 def place(state, cands):
     equity = state["cash"] + sum(b["stake"] for b in state["open_bets"] if not b["paper"])
     exposure = sum(b["stake"] for b in state["open_bets"] if not b["paper"])
@@ -888,7 +1190,7 @@ def place(state, cands):
             continue
         is_paper = m["status"] != "AKTÍV"
         stake = round(stake_for(equity, p, price), 2)
-        if stake < 0.5:
+        if stake < START_BANK * 0.0005:
             continue
         if not is_paper and exposure + stake > MAX_EXPOSURE * equity:
             skipped += 1
@@ -937,22 +1239,32 @@ def settle_bet(state, b, hs, as_):
     finish(state, b, res, f"{int(hs)}-{int(as_)}")
 
 
+def fd_result(results, b, kick):
+    """A meccs végeredménye a football-data soraiból, vagy None."""
+    rows = results.get(b["sport"], [])
+    names = {r["home"] for r in rows} | {r["away"] for r in rows}
+    h, a = map_team(b["home"], names), map_team(b["away"], names)
+    if h and a:
+        for r in rows:
+            if r["home"] == h and r["away"] == a and abs((r["date"] - kick.replace(tzinfo=None)).days) <= 1:
+                return r
+    return None
+
+
 def settle_soccer(state, results, now):
+    for l in wallet_legs(state):
+        kick = parse_iso(l["commence"])
+        if l["sport"] in SOCCER and kick < now - timedelta(hours=3):
+            r = fd_result(results, l, kick)
+            if r:
+                wallet_result(l, r["hg"], r["ag"])
     still = []
     for b in state["open_bets"]:
         kick = parse_iso(b["commence"])
         if b["sport"] not in SOCCER or not kick or kick > now - timedelta(hours=3):
             still.append(b)
             continue
-        rows = results.get(b["sport"], [])
-        names = {r["home"] for r in rows} | {r["away"] for r in rows}
-        h, a = map_team(b["home"], names), map_team(b["away"], names)
-        found = None
-        if h and a:
-            for r in rows:
-                if r["home"] == h and r["away"] == a and abs((r["date"] - kick.replace(tzinfo=None)).days) <= 1:
-                    found = r
-                    break
+        found = fd_result(results, b, kick)
         if found:
             settle_bet(state, b, found["hg"], found["ag"])
         else:
@@ -970,6 +1282,10 @@ def settle_with_scores(state, api, sport, now):
     for ev in data:
         if ev.get("completed") and ev.get("scores"):
             done[ev["id"]] = {s.get("name"): to_float(s.get("score")) for s in ev["scores"]}
+    for l in wallet_legs(state):
+        sc = done.get(l["event"]) if l["sport"] == sport else None
+        if sc and None not in (sc.get(l["home"]), sc.get(l["away"])):
+            wallet_result(l, sc[l["home"]], sc[l["away"]])
     still = []
     for b in state["open_bets"]:
         sc = done.get(b["event"]) if b["sport"] == sport else None
@@ -1182,6 +1498,9 @@ def op_closing(state, opi, now):
     for t in state.get("shadow", {}).get("open", []):
         if is_op(t["sport"]) and not t.get("close_final"):
             items.setdefault(t["event"][3:], []).append(("shadow", t))
+    for l in wallet_legs(state):
+        if is_op(l["sport"]) and not l.get("close_final"):
+            items.setdefault(l["event"][3:], []).append(("shadow", l))
     for k, row in state.get("close_hist", {}).items():
         if is_op(row.get("sport", "")) and not row.get("close_final"):
             items.setdefault(k.split("|", 1)[0][3:], []).append(("row", row))
@@ -1218,6 +1537,20 @@ def op_closing(state, opi, now):
     return done
 
 
+def op_result(opi, b):
+    """Egy tipp eredménye az OddsPapi-ból: ('win'/'loss'/'push'/'void' vagy None, állapotkód)."""
+    mid, oid = op_oid(op_kind(b["sport"]), b.get("mk", "h2h"), b["pick"], b.get("point"), b["home"], b["away"])
+    if not oid:
+        return None, None
+    st, data = opi.get("/settlements", fixtureId=b["event"][3:], outcomeId=oid)
+    if st != 200:
+        return None, st
+    o = op_dig(op_dig(data, mid, "markets"), oid, "outcomes")
+    res = str((op_dig(o, 0, "players") or {}).get("result", "")).upper()
+    return {"WIN": "win", "HALFWIN": "win", "LOSE": "loss", "HALFLOSS": "loss",
+            "PUSH": "push", "CANCELLED": "void"}.get(res), st
+
+
 def op_settle(state, opi, now):
     """Eredmény az OddsPapi-tippekre (/settlements, 1 hívás/tipp). Előbb a Telegramon
     elküldött és a valódi (virtuális pénzes) tippek; a többit 5 nap után a bot érvényteleníti."""
@@ -1228,20 +1561,11 @@ def op_settle(state, opi, now):
     for b in due:
         if opi.left() < 1:
             break
-        mid, oid = op_oid(op_kind(b["sport"]), b.get("mk", "h2h"), b["pick"], b.get("point"), b["home"], b["away"])
-        if not oid:
-            continue
-        st, data = opi.get("/settlements", fixtureId=b["event"][3:], outcomeId=oid)
+        res, st = op_result(opi, b)
         if st in (401, 402, 403):
             state["op"]["no_settle"] = state["op"]["month"]
             state["notes"].append("OddsPapi: az eredmény-lekérés nem érhető el az ingyenes csomagban.")
             break
-        if st != 200:
-            continue
-        o = op_dig(op_dig(data, mid, "markets"), oid, "outcomes")
-        res = str((op_dig(o, 0, "players") or {}).get("result", "")).upper()
-        res = {"WIN": "win", "HALFWIN": "win", "LOSE": "loss", "HALFLOSS": "loss",
-               "PUSH": "push", "CANCELLED": "void"}.get(res)
         if res:
             finish(state, b, res, "-")
             settled.add(id(b))
@@ -1263,6 +1587,10 @@ def run_oddspapi(state, now):
     opi = OpApi(key, op, limit)
     closed = op_closing(state, opi, now)
     settled = op_settle(state, opi, now) if op.get("no_settle") != op["month"] else 0
+    if op.get("no_settle") != op["month"]:
+        # amit a fő bot most zárt le, arra ne menjen újabb hívás
+        done = {(b["event"], b["pick"], b.get("point")) for b in state["settled"][-300:]}
+        wallet_op_results(state, opi, now, done)
 
     names = op.setdefault("names", {})
     last, empty = op.setdefault("last", {}), op.setdefault("empty", {})
@@ -1487,7 +1815,7 @@ def pf_update_close(state, events, now):
             covered.add(row["sport"])
         else:
             missed.add(row["sport"])
-    for t in state.get("shadow", {}).get("open", []):
+    for t in state.get("shadow", {}).get("open", []) + wallet_legs(state):
         kick = parse_iso(t["commence"])
         if not kick or kick <= now or not pf_kind(t["sport"]) or "home" not in t:
             continue
@@ -1714,13 +2042,14 @@ def weekly_text(state, today):
               f"Tippek: {t['sent']} · lezárt: {t['settled']} (nyert: {t['wins']})",
               f"ROI (a minimum oddsra számolva): {pct(t['roi'])}",
               f"Átlagos CLV: {pct(t['clv'])} ({t['measured']} mért)",
-              f"Virtuális egyenleg: {state.get('equity', START_BANK):.2f} (indulás: {START_BANK:.0f})"]
+              f"Fő bankroll (csak bizonyított piacok): {ft(state.get('equity', START_BANK))} (indulás: {ft(START_BANK)})"]
     if t["by_market"]:
         lines.append("Piaconként: " + h(" · ".join(f"{k}: {pct(v['clv'])} ({v['n']})"
                                                     for k, v in t["by_market"].items())))
     lines.append(f"Átállás valódi pénzre: {status}")
     if shadow_line(state):
         lines.append(h(shadow_line(state)))
+    lines += wallet_lines(state)
     lines += ["", f"Utolsó frissítés: {h(state.get('updated', '-'))}"]
     if page_url():
         lines.append(page_url())
@@ -1762,6 +2091,7 @@ def main():
     state["notes"] = []
 
     # 1) foci: múltbeli ellenőrzés piaconként + eredmények
+    wallets_init(state, now)
     hist, results = load_soccer()
     for key, (code, name) in SOCCER.items():
         for mk in markets_for(key):
@@ -1822,6 +2152,18 @@ def main():
                       and (b["sport"] not in SOCCER or b.get("tip_sent")
                            or parse_iso(b["commence"]) < now - timedelta(days=2))})
         for sport in due:
+            if spent + 2 > budget:
+                break
+            settle_with_scores(state, api, sport, now)
+            spent += 2
+        # az 50 000 Ft-os tárcák eredményei: korlátozott plusz kredit, előbb ahol a legtöbb láb vár
+        # (a scores végpont 3 napra néz vissza, régebbit nem érdemes kérni)
+        wait = {}
+        for l in wallet_legs(state):
+            if not is_op(l["sport"]) and l["sport"] not in due \
+                    and timedelta(hours=4) < now - parse_iso(l["commence"]) < timedelta(days=3):
+                wait[l["sport"]] = wait.get(l["sport"], 0) + 1
+        for sport in sorted(wait, key=lambda k: (-wait[k], k))[:WALLET_CREDITS // 2]:
             if spent + 2 > budget:
                 break
             settle_with_scores(state, api, sport, now)
@@ -1924,6 +2266,7 @@ def main():
     void_old(state, now)
     update_statuses(state)
     shadow_close(state, now)
+    wallets_run(state, now)
     telegram(state, now)
     state.pop("_value", None)
     state["settled"] = state["settled"][-1000:]
