@@ -3,7 +3,7 @@ Felderítő, 8. kör: mennyi értékes tipp lett volna egy Altenar-oddsú irodá
 az Altenar; az ilyen irodák az OddsPapi-ban percre azonos oddsot adnak), és mennyi a bet365-nél.
 Régi, lezárt meccsek teljes oddsmozgásából méri: a bot futási idejében (7, 13, 19 óra UTC) és óránkénti
 figyeléssel is. A mérce mindenhol a Pinnacle azonos percben érvényes, illetve záró odds-a.
-Csak összesített számokat ír ki (felderites.txt). Legfeljebb 5 hívás a havi keretből, a többi ingyenes.
+Csak összesített számokat ír ki (felderites.txt). Legfeljebb 3 hívás a havi keretből, a többi ingyenes.
 """
 import gzip
 import json
@@ -23,9 +23,8 @@ import bot
 KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
 MINUTES = 75
 SOFT = ("sportaza", "bet365")
-WINDOWS = [("soccer", "2026-12-11", "2026-12-20", 420), ("soccer", "2026-11-27", "2026-12-06", 420),
-           ("basketball", "2026-12-11", "2026-12-20", 180), ("icehockey", "2026-12-11", "2026-12-20", 160),
-           ("tennis", "2026-11-01", "2026-11-10", 160)]
+WINDOWS = [("soccer", "2026-12-05", "2026-12-14", 800), ("icehockey", "2026-12-11", "2026-12-20", 250),
+           ("basketball", "2026-12-11", "2026-12-20", 250)]
 OUT, LOCK, NEXT = [], threading.Lock(), [0.0]
 
 
@@ -179,13 +178,13 @@ def main():
     log("OddsPapi felderítés, 8. kör", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     if not KEY:
         return log("HIBA: nincs ODDSPAPI_KEY titok beállítva a GitHubon.")
-    opi, jobs = bot.OpApi(KEY, {}, 5), []
+    opi, jobs = bot.OpApi(KEY, {}, 3), []
     for kind, a, b, n in WINDOWS:
-        st, fx = opi.get("/fixtures", sportId=bot.OP_SPORT_ID[kind], statusId=2, hasOdds="true",
+        st, fx = opi.get("/fixtures", sportId=bot.OP_SPORT_ID[kind], statusId=2,
                          **{"from": a + "T00:00:00Z", "to": b + "T00:00:00Z"})
         if st != 200 or not isinstance(fx, list):
             log("fixtures", kind, st, str(fx)[:200])
-            continue
+            break   # ne fogyjon hiába a keret
         withp = [f for f in fx if (f.get("externalProviders") or {}).get("pinnacleId")] or fx
         log("fixtures", kind, a, len(fx), "meccs, Pinnacle-azonosítóval:", len(withp))
         random.Random(1).shuffle(withp)
