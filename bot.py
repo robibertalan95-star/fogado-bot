@@ -53,6 +53,7 @@ Csak a Python alapkönyvtárát használja. Kimenet: data.json.
 import calendar
 import csv
 import difflib
+import functools
 import io
 import itertools
 import json
@@ -452,6 +453,7 @@ def tip_label(sport, mk, side, point, home, away):
 
 
 # ---------- football-data (foci múlt + eredmények) ----------
+@functools.lru_cache(maxsize=None)   # egy futáson belül minden fájlt csak egyszer tölt le
 def fd_download(code, season):
     try:
         with urllib.request.urlopen(FD_URL.format(season=season, league=code), timeout=30) as r:
@@ -2050,6 +2052,8 @@ def weekly_text(state, today):
     if shadow_line(state):
         lines.append(h(shadow_line(state)))
     lines += wallet_lines(state)
+    import tanulo
+    lines += tanulo.lines(state)
     lines += ["", f"Utolsó frissítés: {h(state.get('updated', '-'))}"]
     if page_url():
         lines.append(page_url())
@@ -2267,6 +2271,11 @@ def main():
     update_statuses(state)
     shadow_close(state, now)
     wallets_run(state, now)
+    try:
+        import tanulo   # itt töltjük be, mert a tanulo.py is használja ezt a fájlt
+        tanulo.run(state, now, pf_events)
+    except Exception as e:  # a tanuló modul hibája sose állítsa meg a botot
+        state["notes"].append(f"Tanuló hiba: {str(e)[:200]}")
     telegram(state, now)
     state.pop("_value", None)
     state["settled"] = state["settled"][-1000:]
@@ -2285,6 +2294,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.modules["bot"] = sys.modules["__main__"]   # a tanulo.py is ezt a példányt (és a letöltéseit) használja
     if "--heti" in sys.argv:
         weekly(send=True)
     elif "--heti-proba" in sys.argv:
