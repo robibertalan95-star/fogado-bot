@@ -44,6 +44,10 @@ Ebből (1) a már futó tippek kezdés előtti Pinnacle-esélyét frissíti Odds
 (pontosabb CLV, és a kredit új ligákra marad), (2) az értéklistára felteszi azokat a
 foci- és teniszmeccseket, amelyeket a bot más forrásból nem lát (minimum oddsszal).
 
+NEGYEDIK FORRÁS (PinnOdds + MoviOdds, ingyenes): egy hívással egy egész sportág. A PinnOdds a
+Pinnacle árait és a záró oddsokat adja (napi 100 hívás), a MoviOdds a bet365 oddsait és a
+végeredményeket (havi 5000 hívás). A két lista meccseit név és kezdés szerint párosítja.
+
 TELEGRAM: a teszt alatt (WEEKLY_ONLY = True) csak heti 1 jelentés megy, hétfőn 9:00-kor
 (magyar idő), a heti.yml indítja: python3 bot.py --heti. A tippeket (futásonként legfeljebb 5)
 üzenet nélkül is feljegyzi, és az eredményüket, CLV-jüket magától követi.
@@ -58,12 +62,14 @@ import itertools
 import json
 import math
 import os
+import re
 import sys
 import time
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from datetime import datetime, timedelta, timezone
 
 # ---------------- BEÁLLÍTÁSOK ----------------
@@ -150,7 +156,7 @@ SHADOW = [
     {"id": "altenar", "name": "Csak Vegas.hu-szerű oddsok (Altenar)", "book": "sportaza"},
 ]
 SHADOW_MIN_N = 10         # ennyi mért tipp alatt az összefoglaló nem nevez meg "legjobbat"
-SHADOW_MAX_OPEN = 400     # biztonsági plafon a nyitott árnyéktippekre (data.json mérete)
+SHADOW_MAX_OPEN = 800     # biztonsági plafon a nyitott árnyéktippekre (data.json mérete)
 # 50 000 FT-OS TESZT: minden stratégia (a fenti szabályok és a mixek) külön, virtuális tárcával játszik.
 # Tárcánként a szokásos szabályok élnek: szelvényenként 1% tét, max. 10% nyitott, max. 3.0 (össz)odds,
 # egy meccs egyszerre csak egy szelvényen. Az elszámolás a minimum oddsra megy, mint a tippeknél.
@@ -275,6 +281,27 @@ PF_PAGE = 1000            # meccs/lekérés
 PF_MAX_PAGES = 3          # sportonként legfeljebb ennyi oldal
 PF_MAX_ROWS = 100         # értéklista: legfeljebb ennyi PinnFeed-sor
 PF_MIN_LIMIT = 500        # csak ahol a Pinnacle legalább ennyi tétet enged (komolyabb, likvid bajnokságok)
+# NEGYEDIK FORRÁS: PinnOdds (Pinnacle) + MoviOdds (bet365). Kulcsok: PINNODDS_KEY, MOVIODDS_KEY titok.
+NV_PINN = "https://pinnodds.com/kit/v1/"
+NV_MOVI = "https://moviodds.com/"
+NV_PINN_DAILY = 90        # napi plafon (a keret 100)
+NV_MOVI_MONTHLY = 4500    # havi plafon (a keret 5000)
+NV_MAX_AGE = 900          # ennél régebben (mp) ellenőrzött bet365-árat nem használ
+NV_MAX_DIFF = 0.10        # ha a két iroda esélye ennél jobban eltér, valószínűleg rossz a párosítás: kihagyja
+NV_RESULT_BYTES = 12_000_000   # az eredménylistából (legfrissebb elöl) legfeljebb ennyit olvas be
+# sport: PinnOdds-szám, MoviOdds-név, magyar név, piacok, felkerüljön-e az értéklistára.
+# Csak olyan piac, amely mindkét helyen ugyanazt jelenti: a röplabda-összpont a Pinnacle-nél szett, a bet365-nél pont;
+# a kézilabda-győztes és a foci 1X2 kimenetei a MoviOddsnál nem egyértelműek (a foci -0.5 hendikep = győzelem).
+NV_SPORTS = {
+    "volleyball": {"pid": 14, "movi": "volleyball", "name": "Röplabda", "mks": ["h2h", "spreads"], "value": True},
+    "handball": {"pid": 15, "movi": "handball", "name": "Kézilabda", "mks": ["totals", "spreads"], "value": True},
+    "basketball": {"pid": 3, "movi": "basketball", "name": "Kosárlabda", "mks": ["h2h", "totals", "spreads"], "value": True},
+    "icehockey": {"pid": 4, "movi": "ice_hockey", "name": "Jégkorong", "mks": ["h2h", "totals", "spreads"], "value": True},
+    "americanfootball": {"pid": 5, "movi": "american_football", "name": "Amerikai foci",
+                         "mks": ["h2h", "totals", "spreads"], "value": True},
+    "rugby": {"pid": 7, "movi": "rugby_union", "name": "Rögbi", "mks": ["h2h", "totals", "spreads"], "value": True},
+    "soccer": {"pid": 1, "movi": "soccer", "name": "Foci (sok bajnokság)", "mks": ["totals", "spreads"], "value": False},
+}
 # ---------------------------------------------
 
 FD_URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
@@ -386,11 +413,23 @@ def is_op(sport):
     return "_op_" in sport
 
 
+def is_nv(sport):
+    """A PinnOdds + MoviOdds párosból jövő sport (pl. volleyball_nv)."""
+    return sport.endswith("_nv")
+
+
+def is_ext(sport):
+    """Nem a The Odds API-ból jön, ezért onnan nem kell sem oddsot, sem eredményt kérni."""
+    return is_op(sport) or is_nv(sport)
+
+
 def op_kind(sport):
     return sport.split("_op_", 1)[0]
 
 
 def markets_for(sport):
+    if is_nv(sport):
+        return NV_SPORTS[sport[:-3]]["mks"]
     if is_soccer(sport):
         return MARKETS_SOCCER
     if sport.startswith("tennis_"):
@@ -808,7 +847,7 @@ def record_clv(state, bet, p_close):
 
 def main_lines(sport, fp, info):
     """Az értéklistára: a sok vonalas (OddsPapi) teremsportoknál piaconként csak a fő (legkiegyenlítettebb) vonal."""
-    if not is_op(sport) or op_kind(sport) not in MARKETS_OP:
+    if not is_nv(sport) and (not is_op(sport) or op_kind(sport) not in MARKETS_OP):
         return fp
     main = {}
     for k, p in fp.items():
@@ -816,6 +855,20 @@ def main_lines(sport, fp, info):
         if mk != "h2h" and (mk not in main or abs(p - 0.5) < main[mk][0]):
             main[mk] = (abs(p - 0.5), abs(point))
     return {k: p for k, p in fp.items() if info[k][0] == "h2h" or abs(info[k][2]) == main[info[k][0]][1]}
+
+
+def same_match_elsewhere(state, sport, ev, kick):
+    """Igaz, ha ugyanerre a meccsre egy MÁSIK forrásból már van tipp (így nincs dupla fogadás)."""
+    kind, eid = sport.split("_", 1)[0], ev.get("id")
+    pool = [l for legs in state.get("_mix", {}).values() for l in legs]
+    for x in state["open_bets"] + state.get("shadow", {}).get("open", []) + pool:
+        if x["event"] == eid or x["sport"].split("_", 1)[0] != kind or not x.get("home"):
+            continue
+        t = parse_iso(x["commence"])
+        if t and abs((t - kick).total_seconds()) <= 1800 \
+                and nv_pair_score(ev.get("home_team", ""), ev.get("away_team", ""), x["home"], x["away"])[0]:
+            return True
+    return False
 
 
 def process_events(state, sport, events, now, cands, mks):
@@ -843,19 +896,23 @@ def process_events(state, sport, events, now, cands, mks):
                     hh["close_fair"] = round(1 / p, 2)
                     hh["hours_before"] = hours
         # értéklista: minimum odds a TippmixPro / Vegas.hu összevetéshez
-        if now < kick < now + timedelta(hours=VALUE_HOURS):
+        dup = same_match_elsewhere(state, sport, ev, kick)
+        listed = not is_nv(sport) or (NV_SPORTS[sport[:-3]]["value"] and not dup)
+        if listed and now < kick < now + timedelta(hours=VALUE_HOURS):
             for k, p in main_lines(sport, fp, info).items():
                 need = (1 + MIN_EDGE) / p
                 if not (MIN_ODDS <= need <= MAX_ODDS):
                     continue
                 mk, side, point = info[k]
                 mname = state["markets"].get(f"{sport}|{mk}", {}).get("name", sport)
+                if ev.get("league"):
+                    mname = f"{ev['league']} – {mk_name(sport, mk)}"
                 row = {"sport": sport, "market": mname, "mk": mk,
                        "commence": kick.strftime("%Y-%m-%dT%H:%MZ"), "home": home, "away": away,
                        "pick": side, "point": point,
                        "tip": tip_label(sport, mk, side, point, home, away)}
                 hk = f"{eid}|{k}"
-                if hk not in hist:
+                if hk not in hist and not is_nv(sport):   # az új forrás sok meccse túl nagyra növelné a data.json-t
                     hist[hk] = dict(row, first_fair=round(1 / p, 2), min_odds=round(need, 2),
                                     close_fair=round(1 / p, 2), hours_before=hours)
                 state["_value"].append(dict(row, fair=round(1 / p, 2), min_odds=round(need, 2)))
@@ -866,10 +923,10 @@ def process_events(state, sport, events, now, cands, mks):
             if k in fp:
                 record_clv(state, bet, fp[k])
         # árnyékbot: ugyanazokból az adatokból, plusz lekérés nélkül
-        shadow_event(state, sport, ev, kick, now, fp, info, best)
-        wallet_event(state, sport, ev, kick, now, fp, info)
+        shadow_event(state, sport, ev, kick, now, fp, info, best, dup)
+        wallet_event(state, sport, ev, kick, now, fp, info, dup)
         # meccsenként csak egy fogadás
-        if bet or not (now < kick < now + timedelta(hours=LOOKAHEAD_HOURS)):
+        if bet or dup or not (now < kick < now + timedelta(hours=LOOKAHEAD_HOURS)):
             continue
         pick = None
         for k, p in fp.items():
@@ -893,7 +950,7 @@ def shadow_state(state):
     return sh
 
 
-def shadow_event(state, sport, ev, kick, now, fp, info, best):
+def shadow_event(state, sport, ev, kick, now, fp, info, best, dup=False):
     """Frissíti a meglévő árnyéktippek záró esélyét, és stratégiánként legfeljebb egy
     új árnyéktippet rögzít a meccsre. Semmit nem küld és nem fogad."""
     sh = shadow_state(state)
@@ -910,6 +967,8 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
         return
     home = ev.get("home_team", "")
     for st in SHADOW:
+        if dup and not st.get("book"):   # az egy irodát figyelő szabály máshol nem kaphatta meg
+            continue
         if st["id"] in mine or len(sh["open"]) >= SHADOW_MAX_OPEN:
             continue
         if st.get("kinds") and sport.split("_", 1)[0] not in st["kinds"]:
@@ -948,6 +1007,8 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
              "odds": round(price, 2), "min_odds": round((1 + e_lo) / p, 2),
              "p_open": round(p, 4), "p_close": None,
              "home": home, "away": ev.get("away_team", "")}
+        if ev.get("league"):
+            t["league"] = ev["league"]
         sh["open"].append(t)
         state.setdefault("_slips", []).append((st["id"], [make_leg(t)]))
 
@@ -963,7 +1024,7 @@ def shadow_close(state, now):
             still.append(t)
             continue
         # OddsPapi: a záró oddsot a meccs után kapjuk meg (historical-odds), addig vár
-        if is_op(t["sport"]) and not t.get("close_final") and kick and now - kick < timedelta(days=3):
+        if is_ext(t["sport"]) and not t.get("close_final") and kick and now - kick < timedelta(days=3):
             still.append(t)
             continue
         s = sh["stats"].setdefault(t["sid"], {"n": 0, "clv": 0.0, "clv_mkt": 0.0, "lost": 0})
@@ -1009,7 +1070,8 @@ def wallet_defs():
 
 def make_leg(t):
     """Egy szelvény egyik meccse. min_odds: ezzel az oddsszal számol el."""
-    leg = {k: t.get(k) for k in ("event", "sport", "mk", "pick", "point", "commence", "home", "away",
+    leg = {k: t.get(k) for k in ("league",) if t.get(k)}
+    leg |= {k: t.get(k) for k in ("event", "sport", "mk", "pick", "point", "commence", "home", "away",
                                  "odds", "min_odds", "p_open", "p_close")}
     leg["tip"] = tip_label(t["sport"], t["mk"], t["pick"], t.get("point"), t["home"], t["away"])
     leg["res"] = None
@@ -1105,7 +1167,7 @@ def wallets_init(state, now):
             wallet_place(ws[t["sid"]], [make_leg(t)])
 
 
-def wallet_event(state, sport, ev, kick, now, fp, info):
+def wallet_event(state, sport, ev, kick, now, fp, info, dup=False):
     """Záró esély frissítése a szelvények lábain, és a mixekhez jó lábak gyűjtése irodánként."""
     eid = ev.get("id")
     if kick <= now:
@@ -1114,7 +1176,7 @@ def wallet_event(state, sport, ev, kick, now, fp, info):
         k = okey(l["mk"], l["pick"], l["point"])
         if l["event"] == eid and k in fp:
             l["p_close"] = round(fp[k], 4)
-    if kick >= now + timedelta(hours=LOOKAHEAD_HOURS):
+    if dup or kick >= now + timedelta(hours=LOOKAHEAD_HOURS):
         return
     pool = state.setdefault("_mix", {})
     for bk in ev.get("bookmakers", []):
@@ -1135,7 +1197,7 @@ def wallet_event(state, sport, ev, kick, now, fp, info):
                     "event": eid, "sport": sport, "mk": mkey, "pick": side, "point": point,
                     "commence": kick.strftime("%Y-%m-%dT%H:%MZ"), "home": ev.get("home_team", ""),
                     "away": ev.get("away_team", ""), "odds": round(pr, 2), "p_open": round(fp[k], 4),
-                    "p_close": None, "_p": fp[k], "_edge": pr * fp[k] - 1})
+                    "p_close": None, "league": ev.get("league"), "_p": fp[k], "_edge": pr * fp[k] - 1})
 
 
 def build_mixes(pool, cfg):
@@ -1266,6 +1328,8 @@ def place(state, cands):
                "odds": round(price, 2), "book": book, "p_open": round(p, 4),
                "p_close": None, "edge": round(edge, 3), "stake": stake, "paper": is_paper,
                "tip_odds": round((1 + MIN_EDGE) / p, 2), "tip_sent": False}
+        if ev.get("league"):
+            bet["league"], bet["market"] = ev["league"], f"{ev['league']} – {mk_name(sport, mk)}"
         if is_paper:
             paper += 1
         else:
@@ -1940,6 +2004,369 @@ def pf_value_rows(state, events, now):
     return sorted(rows[:PF_MAX_ROWS], key=lambda r: r["commence"])
 
 
+# ---------- PinnOdds + MoviOdds (negyedik forrás) ----------
+NV_GENERIC = {"fc", "bc", "bk", "kk", "cb", "sc", "hc", "hk", "ks", "if", "ac", "as", "cd", "cf", "club", "volley",
+              "volleyball", "basket", "basketball", "basquet", "handball", "handboll", "w", "women", "the", "de", "team"}
+NV_MARK = re.compile(r"^(u\d\d|ii|iii|b|reserves?)$")
+NV_WOMEN = re.compile(r"\(w\)|\bwomen|\bladies|\bfrauen|\bfemen|\bfemin|\bfemmin|\bkvinn|\bdamer?\b|\bwnba\b|\bgirls", re.I)
+
+
+def nv_tokens(name):
+    s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    toks = set(re.findall(r"[a-z0-9]+", s))
+    return (toks - NV_GENERIC) or toks
+
+
+def nv_name_score(a, b):
+    """0 = más csapat, 1 = közös hosszú szó, 2 = az egyik név a másik része vagy nagyon hasonló, 3 = azonos."""
+    a, b = nv_tokens(a), nv_tokens(b)
+    if not a or not b or {x for x in a if NV_MARK.match(x)} != {x for x in b if NV_MARK.match(x)}:
+        return 0
+    if a == b:
+        return 3
+    if a <= b or b <= a or difflib.SequenceMatcher(None, " ".join(sorted(a)), " ".join(sorted(b))).ratio() >= 0.85:
+        return 2
+    return 1 if any(len(x) >= 5 for x in a & b) else 0
+
+
+def nv_pair_score(h1, a1, h2, a2):
+    """(pont, fordított-e): 0 pont = nem ugyanaz a meccs. A hazai/vendég sorrend a forrásoknál eltérhet."""
+    best = (0, False)
+    for swap, (h, a) in ((False, (h2, a2)), (True, (a2, h2))):
+        x, y = nv_name_score(h1, h), nv_name_score(a1, a)
+        if min(x, y) >= 1 and x + y >= 3 and x + y > best[0]:
+            best = (x + y, swap)
+    return best
+
+
+def nv_match(ev, matches):
+    """Az egyetlen legjobban illő bet365-meccs és hogy fordított-e; ha kettő egyformán jó, inkább egyik sem."""
+    kick, women = parse_iso(ev["starts"]), bool(NV_WOMEN.search(f"{ev['league_name']} {ev['home']} {ev['away']}"))
+    found = []
+    for m in matches:
+        t = parse_iso(m.get("kickoff_utc") or "")
+        if not t or abs((t - kick).total_seconds()) > 1800:
+            continue
+        if bool(NV_WOMEN.search(f"{m.get('league')} {m['home']} {m['away']}")) != women:
+            continue
+        score, swap = nv_pair_score(ev["home"], ev["away"], m["home"], m["away"])
+        if score:
+            found.append((score, swap, m))
+    found.sort(key=lambda x: -x[0])
+    if not found or (len(found) > 1 and found[1][0] == found[0][0]):
+        return None, False
+    return found[0][2], found[0][1]
+
+
+def nv_pinn_markets(ev, mks):
+    """A PinnOdds teljes meccses (num_0) árai a The Odds API formájában."""
+    n0 = (ev.get("periods") or {}).get("num_0") or {}
+    home, away, out = ev["home"], ev["away"], []
+    if n0.get("status") not in (None, "open"):
+        return out
+    ml = n0.get("money_line") or {}
+    if "h2h" in mks and ml.get("home") and ml.get("away") and not ml.get("draw"):
+        out.append({"key": "h2h", "outcomes": [{"name": home, "price": ml["home"]}, {"name": away, "price": ml["away"]}]})
+    if "totals" in mks:
+        outs = [{"name": n, "price": x.get(f), "point": x.get("points")}
+                for x in (n0.get("totals") or {}).values() for n, f in (("Over", "over"), ("Under", "under"))]
+        out.append({"key": "totals", "outcomes": outs})
+    if "spreads" in mks:
+        outs = []
+        for x in (n0.get("spreads") or {}).values():
+            if to_float(x.get("hdp")) is not None:
+                outs += [{"name": home, "price": x.get("home"), "point": x["hdp"]},
+                         {"name": away, "price": x.get("away"), "point": -x["hdp"]}]
+        out.append({"key": "spreads", "outcomes": outs})
+    return out
+
+
+def nv_quote(q, kind):
+    """(piac, vonal) egy bet365-árhoz, vagy None. Csak a biztosan azonos jelentésű piacok."""
+    group, line = q.get("group_name"), str(q.get("line") or "")
+    point = to_float(q.get("handicap") or line)
+    if kind == "soccer":
+        if group == "Goals Over/Under":
+            return "totals", point
+        return ("spreads", point) if group in ("Handicap 2-Way", "Asian Handicap") else None
+    if kind == "volleyball":
+        return {"Winner": ("h2h", None), "Line": ("spreads", point)}.get(group)
+    if group != "Game":      # a "Game 3-Way" piac más szabály szerint számol el
+        return None
+    return {"To Win": ("h2h", None), "Total": ("totals", point), "Line": ("spreads", point)}.get(line)
+
+
+def nv_movi_markets(m, ev, swap, kind, mks):
+    """A bet365 árai, a PinnOdds csapatneveivel."""
+    names = {m["home"]: ev["away"] if swap else ev["home"], m["away"]: ev["home"] if swap else ev["away"],
+             "Over": "Over", "Under": "Under"}
+    out = {}
+    for q in m.get("quotes") or []:
+        got, name = nv_quote(q, kind), names.get(q.get("side"))
+        if not got or not name or q.get("suspended") or got[0] not in mks or (got[0] != "h2h" and got[1] is None):
+            continue
+        if (got[0] == "totals") != (name in ("Over", "Under")):
+            continue
+        out.setdefault(got[0], []).append({"name": name, "price": to_float(q.get("odds_dec")), "point": got[1]})
+    return [{"key": k, "outcomes": v} for k, v in out.items()]
+
+
+def nv_events(pinn, movi, kind, now):
+    """A két lista közös alakban: (minden Pinnacle-meccs a következő 48 órából, ebből mennyihez van bet365-ár)."""
+    mks, stamp, out, paired = NV_SPORTS[kind]["mks"], now.strftime("%Y-%m-%dT%H:%M:%SZ"), [], 0
+    soft = [m for m in movi if not m.get("in_play") and m.get("home") and m.get("away")
+            and (to_float(m.get("polled_age_s")) or 0) <= NV_MAX_AGE]
+    for e in pinn:
+        kick = parse_iso(e.get("starts") or "")
+        if not kick or not (now < kick < now + timedelta(hours=LOOKAHEAD_HOURS)) or e.get("parent_id") \
+                or not e.get("home") or not e.get("away") \
+                or re.search(r"corner|booking|card|specials", e.get("league_name") or "", re.I):
+            continue
+        ev = {"id": f"nv_{e['event_id']}", "commence_time": e["starts"], "home_team": e["home"], "away_team": e["away"],
+              "league": f"{NV_SPORTS[kind]['name'].split(' (')[0]}: {e.get('league_name') or ''}",
+              "bookmakers": [{"key": "pinnacle", "title": "Pinnacle", "last_update": stamp,
+                              "markets": nv_pinn_markets(e, mks)}]}
+        m, swap = nv_match(e, soft)
+        if m:
+            bk = {"key": "bet365", "title": "bet365", "last_update": stamp,
+                  "markets": nv_movi_markets(m, e, swap, kind, mks)}
+            a = event_offer(ev, now)
+            b = event_offer(dict(ev, bookmakers=[dict(bk, key="pinnacle")]), now)   # a bet365 árrés nélküli esélyei
+            common = set(a[0]) & set(b[0]) if a and b else ()
+            if common and max(abs(a[0][k] - b[0][k]) for k in common) <= NV_MAX_DIFF:
+                ev["bookmakers"].append(bk)
+                paired += 1
+        out.append(ev)
+    return out, paired
+
+
+class NvApi:
+    """PinnOdds- és MoviOdds-hívások a saját keretükkel. A hibaszöveg sosem kerül ki (nyilvános a napló)."""
+
+    def __init__(self, state, now):
+        self.keys = {"pinn": os.environ.get("PINNODDS_KEY", "").strip(), "movi": os.environ.get("MOVIODDS_KEY", "").strip()}
+        self.nv = state.setdefault("nv", {})
+        for field, name, period in (("day", "pinn", now.strftime("%Y-%m-%d")), ("month", "movi", now.strftime("%Y-%m"))):
+            if self.nv.get(field) != period:
+                self.nv[field], self.nv[name] = period, 0
+
+    def get(self, who, path, max_bytes=None, **params):
+        """(állapot, adat); max_bytes: csak a válasz eleje kell, ilyenkor a nyers szöveget adja."""
+        if self.nv[who] >= (NV_PINN_DAILY if who == "pinn" else NV_MOVI_MONTHLY):
+            return "keret", None
+        self.nv[who] += 1
+        time.sleep(3.1)   # mindkettőnél percenként legfeljebb 20-30 hívás
+        url = (NV_PINN if who == "pinn" else NV_MOVI) + path + "?" + urllib.parse.urlencode(params)
+        head = {"x-portal-apikey" if who == "pinn" else "X-API-Key": self.keys[who], "User-Agent": "fogado-bot",
+                "Accept-Encoding": "gzip"}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=90) as r:
+                unzip = zlib.decompressobj(31) if r.headers.get("Content-Encoding") == "gzip" else None
+                buf = bytearray()
+                while not max_bytes or len(buf) < max_bytes:
+                    part = r.read(65536)
+                    if not part:
+                        break
+                    buf += unzip.decompress(part) if unzip else part
+            text = buf.decode("utf-8", errors="ignore")
+            return 200, text if max_bytes else json.loads(text)
+        except urllib.error.HTTPError as e:
+            return e.code, None
+        except Exception as e:
+            return type(e).__name__, None
+
+
+def nv_parse_results(text):
+    """A MoviOdds eredménylistájának eleje: meccsenként egy objektum, a levágott utolsó kimarad."""
+    i = text.find("[", text.find('"results"'))
+    dec, out = json.JSONDecoder(), []
+    while i > 0:
+        i += 1
+        while i < len(text) and text[i] in " \r\n\t,":
+            i += 1
+        if i >= len(text) or text[i] != "{":
+            break
+        try:
+            x, end = dec.raw_decode(text, i)
+        except ValueError:
+            break
+        out.append(x)
+        i = end - 1
+    return out
+
+
+def nv_score_of(r, kind):
+    """(hazai, vendég) a fogadás szerint: röplabdánál nyert szettek, focinál és kézilabdánál a rendes játékidő."""
+    def pair(s):
+        m = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", str(s or ""))
+        return (int(m[1]), int(m[2])) if m else None
+    if kind == "volleyball":
+        sets = [pair(x) for x in str(r.get("final_score") or "").split(",")]
+        if None in sets:
+            return None
+        hs, as_ = sum(a > b for a, b in sets), sum(b > a for a, b in sets)
+        return (hs, as_) if max(hs, as_) == 3 and min(hs, as_) < 3 else None   # félbehagyott meccs nem számít
+    per = [pair(p.get("score")) for p in r.get("periods") or []]
+    if kind in ("soccer", "handball") and len(per) > 2:
+        return None   # hosszabbítás volt: a rendes játékidő állása itt nem biztos
+    return pair(r.get("final_score"))
+
+
+def nv_outcome(x, hs, as_, kind):
+    """A tipp eredménye, vagy None, ha a végeredményből nem dönthető el."""
+    mk = x.get("mk", "h2h")
+    if hs == as_ and mk == "h2h":
+        return None if kind == "icehockey" else "push"   # hokinál a szétlövés nincs a végeredményben
+    if hs == as_ and mk == "totals" and kind == "icehockey":
+        hs += 1   # a szétlövés győztese +1 gólt kap
+    return outcome_result(mk, x["pick"], x.get("point"), x["home"], x["away"], hs, as_)
+
+
+def nv_result(x, results, kind):
+    """(eredmény, "hazai-vendég") a listából, vagy (None, None)."""
+    kick, hits = parse_iso(x["commence"]), []
+    women = bool(NV_WOMEN.search(f"{x.get('league')} {x['home']} {x['away']}"))
+    for r in results:
+        end = parse_iso(r.get("finished_at") or "")
+        if r.get("status") != "finished" or not end or not (timedelta(minutes=45) < end - kick < timedelta(hours=8)):
+            continue
+        if bool(NV_WOMEN.search(f"{r.get('league')} {r.get('home')} {r.get('away')}")) != women:
+            continue
+        score, swap = nv_pair_score(x["home"], x["away"], r.get("home") or "", r.get("away") or "")
+        if score:
+            hits.append((score, swap, r))
+    hits.sort(key=lambda t: -t[0])
+    if not hits or (len(hits) > 1 and hits[1][0] == hits[0][0]):
+        return None, None
+    sc = nv_score_of(hits[0][2], kind)
+    if not sc:
+        return None, None
+    hs, as_ = sc[::-1] if hits[0][1] else sc
+    return nv_outcome(x, hs, as_, kind), f"{hs}-{as_}"
+
+
+def nv_close_prob(ev, x):
+    """A tipp záró valós esélye a PinnOdds záró áraiból (ugyanazon a vonalon), vagy None."""
+    n0 = (ev.get("periods") or {}).get("num_0") or {}
+    mk, point = x.get("mk", "h2h"), x.get("point")
+    if mk == "h2h":
+        row, sides = n0.get("money_line") or {}, ("home", "away")
+        pos = 0 if x["pick"] == x["home"] else 1
+    elif mk == "totals":
+        row = next((v for v in (n0.get("totals") or {}).values() if to_float(v.get("points")) == float(point)), {})
+        sides, pos = ("over", "under"), 0 if x["pick"] == "Over" else 1
+    else:
+        hdp = point if x["pick"] == x["home"] else -point
+        row = next((v for v in (n0.get("spreads") or {}).values() if to_float(v.get("hdp")) == float(hdp)), {})
+        sides, pos = ("home", "away"), 0 if x["pick"] == x["home"] else 1
+    pr = [to_float((row.get(s) or {}).get("close")) for s in sides]
+    return fair_probs(pr)[pos] if all(p and p > 1 for p in pr) else None
+
+
+def nv_items(state, kind):
+    """A sport nyitott tippjei, árnyéktippjei és szelvény-lábai."""
+    sport = f"{kind}_nv"
+    bets = [b for b in state["open_bets"] if b["sport"] == sport]
+    return bets, [t for t in state.get("shadow", {}).get("open", []) + wallet_legs(state) if t["sport"] == sport]
+
+
+def nv_closing(state, api, kind, now):
+    """Záró Pinnacle-odds a már elkezdődött meccsekre."""
+    bets, rest = nv_items(state, kind)
+    due = [x for x in bets + rest if not x.get("close_final") and parse_iso(x["commence"]) < now - timedelta(minutes=15)]
+    if not due:
+        return 0
+    kicks = [parse_iso(x["commence"]) for x in due]
+    start = max(min(kicks), now - timedelta(days=3)) - timedelta(minutes=30)
+    params = {"sport_id": NV_SPORTS[kind]["pid"], "from": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "to": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 500}
+    found = {}
+    for _ in range(3):
+        st, d = api.get("pinn", "closing", **params)
+        if st != 200 or not isinstance(d, dict):
+            break
+        found.update({f"nv_{e['event_id']}": e for e in d.get("events") or []})
+        if not d.get("next"):
+            break
+        params["cursor"] = d["next"]
+    n = 0
+    for x in due:
+        ev = found.get(x["event"])
+        if ev:
+            p = nv_close_prob(ev, x)
+            if p and any(x is b for b in bets):
+                record_clv(state, x, p)
+            elif p:
+                x["p_close"] = round(p, 4)
+            n += bool(p)
+            x["close_final"] = True
+        elif now - parse_iso(x["commence"]) > timedelta(days=2):
+            x["close_final"] = True   # feladja: marad az utolsó kezdés előtti mérés
+    return n
+
+
+def nv_settle(state, api, kind, now):
+    """Végeredmények: egy hívás az egész sportágra."""
+    bets, rest = nv_items(state, kind)
+    legs = [x for x in rest if "res" in x]   # az árnyéktippnek csak a CLV-je számít
+    old = [x for x in bets + legs if parse_iso(x["commence"]) < now - timedelta(hours=3)]
+    if not old:
+        return 0
+    st, text = api.get("movi", "results", max_bytes=NV_RESULT_BYTES, sport=NV_SPORTS[kind]["movi"])
+    if st != 200:
+        return 0
+    results, done = nv_parse_results(text), set()
+    for x in old:
+        res, score = nv_result(x, results, kind)
+        if not res:
+            continue
+        if any(x is b for b in bets):
+            finish(state, x, res, score)
+            done.add(id(x))
+        else:
+            x["res"], x["score"] = res, score
+    state["open_bets"] = [b for b in state["open_bets"] if id(b) not in done]
+    return len(done)
+
+
+def run_pinnmovi(state, now):
+    api = NvApi(state, now)
+    ready = all(api.keys.values())
+    for kind, cfg in NV_SPORTS.items():
+        for mk in cfg["mks"]:
+            market(state, f"{kind}_nv|{mk}", f"{cfg['name']} – {mk_name(kind + '_nv', mk)}")["available"] = ready
+    if not ready:
+        return
+    state["_value"], cands, fetched, bad = [], [], [], []
+    seen = paired = closed = settled = 0
+    for kind, cfg in NV_SPORTS.items():
+        sport = f"{kind}_nv"
+        closed += nv_closing(state, api, kind, now)
+        settled += nv_settle(state, api, kind, now)
+        st, pinn = api.get("pinn", "markets", sport_id=cfg["pid"], event_type="prematch")
+        st2, movi = api.get("movi", "odds", sport=cfg["movi"]) if st == 200 else (None, None)
+        if st != 200 or st2 != 200:
+            bad.append(f"{cfg['name']}: {st if st != 200 else st2}")
+            continue
+        events, n = nv_events(pinn.get("events") or [], movi.get("matches") or [], kind, now)
+        mks = [mk for mk in cfg["mks"] if state["markets"][f"{sport}|{mk}"]["status"] != "KIZÁRVA"]
+        process_events(state, sport, events, now, cands, mks)
+        fetched.append(sport)
+        seen, paired = seen + len(events), paired + n
+    state.pop("_seen", None)
+    state.pop("_pin", None)
+    update_statuses(state)
+    place(state, cands)
+    keep = [v for v in state.get("value_list", [])
+            if v["sport"] not in fetched and parse_iso(v["commence"]) and parse_iso(v["commence"]) > now]
+    state["value_list"] = sorted(keep + state.pop("_value", []), key=lambda v: (v["commence"], v["market"]))[:VALUE_MAX_ROWS]
+    if bad:
+        state["notes"].append("PinnOdds/MoviOdds-lekérés sikertelen: " + "; ".join(bad))
+    state["notes"].append(f"PinnOdds + MoviOdds: {seen} meccs, ebből {paired} mindkét irodánál; {closed} záró odds, "
+                          f"{settled} tipp lezárva; keret: ma {api.nv['pinn']}/{NV_PINN_DAILY}, "
+                          f"a hónapban {api.nv['movi']}/{NV_MOVI_MONTHLY}.")
+
+
 # ---------- Telegram ----------
 def tg_call(token, method, params):
     data = urllib.parse.urlencode(params).encode()
@@ -2231,7 +2658,7 @@ def main():
         spent = 0
         # 3) eredmények a nem foci (vagy nem párosítható) fogadásokhoz
         due = sorted({b["sport"] for b in state["open_bets"]
-                      if not is_op(b["sport"]) and parse_iso(b["commence"]) and parse_iso(b["commence"]) < now - timedelta(hours=4)
+                      if not is_ext(b["sport"]) and parse_iso(b["commence"]) and parse_iso(b["commence"]) < now - timedelta(hours=4)
                       and (b["sport"] not in SOCCER or b.get("tip_sent")
                            or parse_iso(b["commence"]) < now - timedelta(days=2))})
         for sport in due:
@@ -2243,7 +2670,7 @@ def main():
         # (a scores végpont 3 napra néz vissza, régebbit nem érdemes kérni)
         wait = {}
         for l in wallet_legs(state):
-            if not is_op(l["sport"]) and l["sport"] not in due \
+            if not is_ext(l["sport"]) and l["sport"] not in due \
                     and timedelta(hours=4) < now - parse_iso(l["commence"]) < timedelta(days=3):
                 wait[l["sport"]] = wait.get(l["sport"], 0) + 1
         for sport in sorted(wait, key=lambda k: (-wait[k], k))[:WALLET_CREDITS // 2]:
@@ -2259,7 +2686,7 @@ def main():
                 if b["sport"] not in pf_covered and parse_iso(b["commence"]) and now < parse_iso(b["commence"]) < now + timedelta(hours=SOON_HOURS)]
         soon += [x["sport"] for x in state.get("close_hist", {}).values()
                  if x["sport"] not in pf_covered and parse_iso(x["commence"]) and now < parse_iso(x["commence"]) < now + timedelta(hours=SOON_HOURS)]
-        sports = sorted({k.split("|")[0] for k in state["markets"] if not is_op(k)})
+        sports = sorted({k.split("|")[0] for k in state["markets"] if not is_ext(k.split("|")[0])})
         active = [s for s in sports if any(state["markets"].get(f"{s}|{mk}", {}).get("status") == "AKTÍV"
                                            for mk in sport_mks(s))]
         # próbák: előbb a foci, a többi sport csak ha marad kredit
@@ -2270,7 +2697,7 @@ def main():
             trial = trial[r:] + trial[:r]
         order = []
         for k in soon + active + trial + trial_other:
-            if k not in order and not is_op(k) and sport_mks(k):
+            if k not in order and not is_ext(k) and sport_mks(k):
                 order.append(k)
         cands, fetched = [], []
         state["_value"] = []
@@ -2338,6 +2765,10 @@ def main():
         run_oddspapi(state, now)
     except Exception as e:  # a második forrás hibája sose állítsa meg a botot
         state["notes"].append(f"OddsPapi hiba: {str(e)[:200]}")
+    try:
+        run_pinnmovi(state, now)
+    except Exception as e:
+        state["notes"].append(f"PinnOdds/MoviOdds hiba: {type(e).__name__}")
     try:
         old_pf = [v for v in state.get("value_list", []) if v.get("src") == "PinnFeed"]
         rest = [v for v in state.get("value_list", []) if v.get("src") != "PinnFeed"]

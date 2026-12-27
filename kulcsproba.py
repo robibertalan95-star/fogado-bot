@@ -1,96 +1,45 @@
 """
-Kulcspróba: megvan-e és működik-e a PINNODDS_KEY és a MOVIODDS_KEY titok.
-A napló nyilvános, ezért csak állapotkódot, darabszámot és mezőneveket ír ki, a válasz szövegét és a kulcsot soha.
+Próbafutás a PinnOdds + MoviOdds forrással, MENTÉS NÉLKÜL: működnek-e a kulcsok, hány meccs párosítható,
+milyen tippek születnének, és a tegnapi meccsek záró oddsa és végeredménye összepárosítható-e.
+A napló nyilvános: a kulcsot, a hibaválaszok szövegét és a teljes oddslistát sosem írja ki.
 """
-import gzip
-import json
-import os
-import time
-import urllib.error
-import urllib.request
 from collections import Counter
+from datetime import timedelta
 
 import bot
 
-PINN = "https://pinnodds.com/kit/v1/"
-MOVI = "https://moviodds.com/"
-TESTS = {
-    "PINNODDS_KEY": ("x-portal-apikey", [
-        ("röplabda", PINN + "markets?sport_id=14&event_type=prematch"),
-        ("kézilabda", PINN + "markets?sport_id=15&event_type=prematch"),
-        ("kosár", PINN + "markets?sport_id=3&event_type=prematch"),
-        ("röplabda záró", PINN + "closing?sport_id=14&limit=100")]),
-    "MOVIODDS_KEY": ("X-API-Key", [
-        ("röplabda", MOVI + "odds?sport=volleyball"),
-        ("kézilabda", MOVI + "odds?sport=handball"),
-        ("kosár", MOVI + "odds?sport=basketball"),
-        ("röplabda eredmény", MOVI + "results?sport=volleyball")]),
-}
-
-
-def shape(x, depth=0):
-    """Csak a szerkezet: mezőnevek és típusok, értékek nélkül."""
-    if depth > 6:
-        return "..."
-    if isinstance(x, dict):
-        return {k: shape(v, depth + 1) for k, v in list(x.items())[:25]}
-    if isinstance(x, list):
-        return [len(x), shape(x[0], depth + 1)] if x else [0]
-    return type(x).__name__
-
-
-def call(url, header, key):
-    req = urllib.request.Request(url, headers={header: key, "Accept-Encoding": "gzip", "User-Agent": "fogado-bot"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            raw = r.read()
-            if r.headers.get("Content-Encoding") == "gzip":
-                raw = gzip.decompress(raw)
-            return r.status, json.loads(raw)
-    except urllib.error.HTTPError as e:
-        return e.code, None
-    except Exception as e:  # a hibaüzenet szövege nem kerül a naplóba
-        return type(e).__name__, None
-
 
 def main():
-    """Szerkezeti próba: piacnevek sportáganként, 1-1 mintameccs."""
-    pk, mk = os.environ["PINNODDS_KEY"].strip(), os.environ["MOVIODDS_KEY"].strip()
-    for sport, sid in (("soccer", 1), ("american_football", 5),
-                       ("rugby_league", 7), ("rugby_union", 7), ("mma", 8)):
-        c1, p = call(PINN + f"markets?sport_id={sid}&event_type=prematch", "x-portal-apikey", pk)
-        c2, m = call(MOVI + f"odds?sport={sport}", "X-API-Key", mk)
-        if not p or not m:
-            print("==", sport, c1, c2)
-            continue
-        pe, me = p["events"], [x for x in m["matches"] if not x.get("in_play")]
-        print(f"== {sport}: Pinnacle {len(pe)}, bet365 {len(m['matches'])}, ebből kezdés előtt {len(me)}, "
-              f"méret {len(json.dumps(m)) // 1000} kB, 48 órán belül P",
-              sum((bot.parse_iso(x["starts"]) - bot.utcnow()).total_seconds() < 172800 for x in pe))
-        c = Counter((q.get("group_name"), "HAZAI" if q.get("side") == x["home"] else "VENDEG" if q.get("side") == x["away"]
-                     else str(q.get("side"))[:12], q.get("line") if not q.get("handicap") and not any(ch.isdigit() for ch in str(q.get("line"))) else "vonal",
-                     "hcp" if q.get("handicap") else "-") for x in me for q in x.get("quotes", []))
-        for k, n in c.most_common(16):
-            print("   ", n, k)
-        print("  kor (mp):", sorted(x.get("polled_age_s", -1) for x in me)[::max(1, len(me) // 6)])
-        print("  liga P:", Counter(x["league_name"] for x in pe).most_common(14))
-        print("  liga B:", Counter(x["league"] for x in me).most_common(14))
-        print("  period:", Counter((k, v.get("description")) for x in pe for k, v in x["periods"].items()).most_common(4))
-        n = 0
-        for a in pe:
-            for b in me:
-                if n < 2 and b.get("kickoff_utc") == a["starts"] and bot.pf_same(a["home"], b["home"]) and bot.pf_same(a["away"], b["away"]):
-                    n += 1
-                    n0 = a["periods"].get("num_0", {})
-                    print("  PÁR:", a["league_name"], "|", b["league"], "|", a["home"], "-", a["away"], "|", b["home"], "-", b["away"])
-                    print("    P:", {k: n0.get(k) if k == "money_line" else {l: (v.get("home", v.get("over")), v.get("away", v.get("under"))) for l, v in list((n0.get(k) or {}).items())[:5]}
-                                      for k in ("money_line", "spreads", "totals")})
-                    print("    B:", [[q.get(k) for k in ("group_name", "side", "line", "handicap", "odds_dec", "suspended")] for q in b["quotes"]][:14])
-        if sid in (1, 5, 7):
-            _, r = call(MOVI + f"results?sport={sport}", "X-API-Key", mk)
-            rr = (r or {}).get("results", [])
-            print("  eredmény:", len(rr), [(x.get("league"), x.get("final_score"), len(x.get("periods") or [])) for x in rr[:5]])
-        time.sleep(3)
+    now, state = bot.utcnow(), bot.load_state()
+    state["notes"], before = [], len(state["open_bets"])
+    bot.wallets_init(state, now)
+    bot.run_pinnmovi(state, now)
+    print("\n".join(state["notes"]))
+    new = [b for b in state["open_bets"][before:] if bot.is_nv(b["sport"])]
+    print("Új próbatippek:", Counter(b["sport"] for b in new))
+    print("Piacok:", Counter((b["sport"], b["mk"]) for b in new))
+    print("Előny:", sorted(b["edge"] for b in new))
+    for b in new[:25]:
+        print("  ", b["commence"], b["market"], "|", b["home"], "-", b["away"], "|", b["tip"], b["odds"], f"{b['edge']:+.1%}")
+    print("Árnyéktipp:", len(state["shadow"]["open"]), "értéklista:", Counter(v["sport"] for v in state["value_list"]))
+
+    api = bot.NvApi(state, now)
+    for kind, cfg in bot.NV_SPORTS.items():
+        frm = now - timedelta(hours=30)
+        st, d = api.get("pinn", "closing", sport_id=cfg["pid"], limit=500, **{
+            "from": frm.strftime("%Y-%m-%dT%H:%M:%SZ"), "to": (now - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        st2, text = api.get("movi", "results", max_bytes=bot.NV_RESULT_BYTES, sport=cfg["movi"])
+        res = bot.nv_parse_results(text or "")
+        evs, got, close = (d or {}).get("events") or [], Counter(), 0
+        for e in evs:
+            x = {"mk": "h2h", "pick": e["home"], "point": None, "home": e["home"], "away": e["away"], "commence": e["starts"],
+                 "league": e.get("league_name")}
+            p = bot.nv_close_prob(e, x)
+            r, _ = bot.nv_result(x, res, kind)
+            close += bool(p)
+            got[r] += 1
+        print(f"{kind}: {st}/{st2}, záró meccs {len(evs)}, győztes-záróval {close}, eredmény {len(res)} beolvasva"
+              f" ({res[-1].get('finished_at') if res else '-'}-ig vissza), párosítva: {dict(got)}")
 
 
 if __name__ == "__main__":
