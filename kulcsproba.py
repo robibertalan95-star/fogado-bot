@@ -56,8 +56,8 @@ def call(url, header, key):
 def main():
     """Szerkezeti próba: piacnevek sportáganként, 1-1 mintameccs."""
     pk, mk = os.environ["PINNODDS_KEY"].strip(), os.environ["MOVIODDS_KEY"].strip()
-    for sport, sid in (("basketball", 3), ("ice_hockey", 4), ("tennis", 2), ("soccer", 1), ("american_football", 5),
-                       ("baseball", 6), ("rugby_league", 7), ("rugby_union", 7), ("mma", 8), ("esports", 11)):
+    for sport, sid in (("soccer", 1), ("american_football", 5),
+                       ("rugby_league", 7), ("rugby_union", 7), ("mma", 8)):
         c1, p = call(PINN + f"markets?sport_id={sid}&event_type=prematch", "x-portal-apikey", pk)
         c2, m = call(MOVI + f"odds?sport={sport}", "X-API-Key", mk)
         if not p or not m:
@@ -86,10 +86,10 @@ def main():
                     print("    P:", {k: n0.get(k) if k == "money_line" else {l: (v.get("home", v.get("over")), v.get("away", v.get("under"))) for l, v in list((n0.get(k) or {}).items())[:5]}
                                       for k in ("money_line", "spreads", "totals")})
                     print("    B:", [[q.get(k) for k in ("group_name", "side", "line", "handicap", "odds_dec", "suspended")] for q in b["quotes"]][:14])
-        if sid in (2, 3, 4):
+        if sid in (1, 5, 7):
             _, r = call(MOVI + f"results?sport={sport}", "X-API-Key", mk)
             rr = (r or {}).get("results", [])
-            print("  eredmény:", len(rr), [(x["league"], x["final_score"], len(x.get("periods") or [])) for x in rr[:5]])
+            print("  eredmény:", len(rr), [(x.get("league"), x.get("final_score"), len(x.get("periods") or [])) for x in rr[:5]])
         time.sleep(3)
 
 
