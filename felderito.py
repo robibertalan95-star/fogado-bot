@@ -1,13 +1,14 @@
 """
-Felderítő, 10. kör: MELYIK SPORTÁGBAN van valódi előny? Lezárt meccsek teljes oddsmozgásából méri, hogy
+Felderítő, 11. kör: MELYIK SPORTÁGBAN van valódi előny? Lezárt meccsek teljes oddsmozgásából méri, hogy
 a bet365 és az Altenar-oddsú irodák (a Vegas.hu szolgáltatója az Altenar) mennyi értékes tippet adtak
 a Pinnacle-höz képest. Piacok: győztes/1X2, összpont/gól, hendikep (csak fél vonalak), teljes meccs.
-Csak összesített számokat ír ki (felderites.txt). Legfeljebb 13 hívás a havi keretből, a többi ingyenes.
+Csak összesített számokat ír ki (felderites.txt). Legfeljebb 10 hívás a havi keretből, a többi ingyenes.
 """
 import gzip
 import json
 import os
 import random
+import subprocess
 import threading
 import time
 import urllib.error
@@ -20,11 +21,11 @@ from datetime import datetime, timedelta, timezone
 import bot
 
 KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
-MINUTES = 185
+MINUTES = 95
 SOFT = ("sportaza", "bet365")
-SPORTS = {"basketball": (11, 330), "tennis": (12, 330), "icehockey": (15, 330), "handball": (22, 330),
-          "volleyball": (23, 330), "table-tennis": (25, 200), "american-football": (14, 200), "darts": (19, 200),
-          "rugby": (26, 150), "cs": (17, 200), "lol": (18, 150), "dota": (16, 150)}
+SPORTS = {"badminton": (49, 250), "futsal": (29, 200), "snooker": (24, 200), "mma": (20, 200), "cricket": (27, 150),
+          "baseball": (13, 150), "valorant": (61, 200), "floorball": (33, 150), "waterpolo": (28, 100)}
+START = "2026-12-27T10:54:00Z"   # a 10. kör után indul, hogy ne zavarják egymást (3 mp-es hívásszünet)
 A, B = "2026-12-14", "2026-12-23"
 MARKETS = {}   # sportId -> [(típus, marketId, [kimenetek], vonal)]
 OUT, LOCK, NEXT = [], threading.Lock(), [0.0]
@@ -200,10 +201,14 @@ def load_markets(opi):
 
 
 def main():
-    log("OddsPapi felderítés, 9. kör", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+    log("OddsPapi felderítés, 11. kör", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     if not KEY:
         return log("HIBA: nincs ODDSPAPI_KEY titok beállítva a GitHubon.")
-    opi, jobs = bot.OpApi(KEY, {}, 13), []
+    wait = (bot.parse_iso(START) - datetime.now(timezone.utc)).total_seconds()
+    if wait > 0:
+        time.sleep(wait)
+        subprocess.run(["git", "pull", "-q", "--rebase"], check=False)
+    opi, jobs = bot.OpApi(KEY, {}, 10), []
     load_markets(opi)
     for kind, (sid, n) in SPORTS.items():
         st, fx = opi.get("/fixtures", sportId=sid, statusId=2, **{"from": A + "T00:00:00Z", "to": B + "T00:00:00Z"})
