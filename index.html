@@ -129,7 +129,7 @@ function line2(svg,a,b){
     '<text x="4" y="'+(T+4)+'" font-size="10" fill="currentColor" opacity=".55">'+sgn(mx)+'</text>'+
     '<text x="4" y="'+(H-2)+'" font-size="10" fill="currentColor" opacity=".55">'+sgn(mn)+'</text>';
 }
-var SPORT={soccer:"Foci",basketball:"Kosárlabda",icehockey:"Jégkorong",tennis:"Tenisz",americanfootball:"Amerikai foci",baseball:"Baseball"};
+var SPORT={soccer:"Foci",basketball:"Kosárlabda",icehockey:"Jégkorong",tennis:"Tenisz",americanfootball:"Amerikai foci",baseball:"Baseball",volleyball:"Röplabda",handball:"Kézilabda",rugby:"Rögbi"};
 function sportName(k){k=String(k||"");return SPORT[k.split("_")[0]]||k}
 function profitRows(d,mode){
   var all=(d.settled||[]).filter(function(b){return mode==="all"||b.tip_sent});

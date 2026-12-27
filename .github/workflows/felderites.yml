@@ -2,6 +2,12 @@ name: OddsPapi felderites
 
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: Melyik szkript fusson
+        type: choice
+        options: [felderito.py, kulcsproba.py]
+        default: felderito.py
 
 permissions:
   contents: write
@@ -12,10 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Felderites
-        run: python3 felderito.py
+        run: python3 ${{ inputs.script }}
         env:
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
           PINNFEED_KEY: ${{ secrets.PINNFEED_KEY }}
+          PINNODDS_KEY: ${{ secrets.PINNODDS_KEY }}
+          MOVIODDS_KEY: ${{ secrets.MOVIODDS_KEY }}
       - name: Eredmeny mentese
         run: |
           git config user.name "fogado-bot"
