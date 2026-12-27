@@ -2,6 +2,7 @@
 Kulcspróba: megvan-e és működik-e a PINNODDS_KEY és a MOVIODDS_KEY titok.
 A napló nyilvános, ezért csak állapotkódot, darabszámot és mezőneveket ír ki, a válasz szövegét és a kulcsot soha.
 """
+import difflib
 import gzip
 import json
 import os
@@ -67,7 +68,7 @@ def main():
         pe, me = p["events"], [x for x in m["matches"] if not x.get("in_play")]
         print(f"== {sport}: Pinnacle {len(pe)}, bet365 {len(m['matches'])}, ebből kezdés előtt {len(me)}, oddsszal",
               sum(bool(x.get("quotes")) for x in me))
-        c = Counter((q.get("group_id"), q.get("group_name"), q.get("side"), q.get("phase"), "vonal" if q.get("line") else "-",
+        c = Counter((q.get("group_id"), q.get("group_name"), "HAZAI" if q.get("side") == x["home"] else "VENDÉG" if q.get("side") == x["away"] else q.get("side"), q.get("phase"), "vonal" if q.get("line") else "-",
                      "hcp" if q.get("handicap") else "-") for x in me for q in x.get("quotes", []))
         for k, n in c.most_common(25):
             print("   ", n, k)
@@ -84,13 +85,13 @@ def main():
             r = [b for b in cand if bot.pf_same(a["home"], b["home"]) and bot.pf_same(a["away"], b["away"])]
             if len(r) == 1:
                 pairs += 1
-                if pairs <= 1:
+                if pairs <= 2:
                     print("  PÁR:", a["home"], "-", a["away"], a["starts"], "|", r[0]["home"], "-", r[0]["away"], r[0]["kickoff_utc"])
                     n0 = a["periods"].get("num_0", {})
                     print("    P:", json.dumps({k: n0.get(k) for k in ("status", "description", "money_line", "spreads", "totals")})[:900])
-                    print("    B:", [(q["group_name"], q["label"], q.get("side"), q.get("line"), q.get("handicap"), q["odds_dec"], q.get("suspended"), q["ts"]) for q in r[0]["quotes"]][:16])
+                    print("    B:", [[q.get(k) for k in ("group_name", "label", "side", "line", "handicap", "odds_dec", "suspended", "ts")] for q in r[0]["quotes"]][:12])
             elif pairs < 200 and cand:
-                print("  nincs pár:", a["league_name"], a["home"], "-", a["away"], "|", [b["home"] + " - " + b["away"] for b in cand][:3]) if sid != 3 or a["event_id"] % 9 == 0 else None
+                print("  nincs pár:", a["league_name"], a["home"], "-", a["away"], "|", sorted((b["home"] + " - " + b["away"] for b in cand), key=lambda n: -difflib.SequenceMatcher(None, n.lower(), (a["home"] + " - " + a["away"]).lower()).ratio())[:2]) if sid != 3 or a["event_id"] % 9 == 0 else None
         print("  párosítva:", pairs, "/", len(pe))
         _, r = call(MOVI + f"results?sport={sport}", "X-API-Key", mk)
         rr = r["results"]
