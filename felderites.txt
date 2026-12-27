@@ -1,256 +1,138 @@
-OddsPapi felderítés, 9. kör 2026-12-27 07:43 UTC
-piacok sportonként: {11: 482, 12: 8, 14: 453, 15: 60, 16: 17, 17: 17, 18: 17, 19: 24, 22: 92, 23: 9, 25: 1, 26: 112}
-fixtures basketball 2692 meccs, Pinnacle-azonosítóval: 1623
-fixtures tennis 1578 meccs, Pinnacle-azonosítóval: 623
-fixtures icehockey 1054 meccs, Pinnacle-azonosítóval: 800
-fixtures handball 431 meccs, Pinnacle-azonosítóval: 234
-fixtures volleyball 815 meccs, Pinnacle-azonosítóval: 484
-fixtures table-tennis 6310 meccs, Pinnacle-azonosítóval: 0
-fixtures american-football 36 meccs, Pinnacle-azonosítóval: 33
-fixtures darts 172 meccs, Pinnacle-azonosítóval: 68
-fixtures rugby 69 meccs, Pinnacle-azonosítóval: 33
-fixtures cs 312 meccs, Pinnacle-azonosítóval: 87
-fixtures lol 404 {"error":{"message":"No fixtures found for the specified criteria.","code":"FIXTURE_NOT_FOUND","details":"Please check your filters and try again."}}
-fixtures dota 193 meccs, Pinnacle-azonosítóval: 20
-meccs: 1742 jó, hibák: [('404', 46), ('429', 7)]
+OddsPapi felderítés, 11. kör 2026-12-27 07:45 UTC
+piacok sportonként: {13: 25, 20: 12, 24: 53, 27: 2, 28: 2, 29: 2, 33: 2, 49: 2, 61: 17}
+fixtures badminton 404 {"error":{"message":"No fixtures found for the specified criteria.","code":"FIXTURE_NOT_FOUND","details":"Please check your filters and try again."}}
+fixtures futsal 100 meccs, Pinnacle-azonosítóval: 0
+fixtures snooker 87 meccs, Pinnacle-azonosítóval: 63
+fixtures mma 14 meccs, Pinnacle-azonosítóval: 14
+fixtures cricket 408 meccs, Pinnacle-azonosítóval: 33
+fixtures baseball 134 meccs, Pinnacle-azonosítóval: 36
+fixtures valorant 36 meccs, Pinnacle-azonosítóval: 26
+fixtures floorball 82 meccs, Pinnacle-azonosítóval: 0
+fixtures waterpolo 51 meccs, Pinnacle-azonosítóval: 0
+meccs: 172 jó, hibák: []
 
-== mind: 1742 meccs, Pinnacle-piac van: 1645
- sportaza: 1510 közös meccs, medián árrés a győztes-piacon: 9.3%
-   botido   2%+:  103 tipp (6.8/100 meccs) CLV +3.66% (±0.84), medián +3.75%, pozitív 74%, 30 perc múlva is megvolt 66%
-   botido   3%+:   72 tipp (4.8/100 meccs) CLV +4.64% (±1.05), medián +5.00%, pozitív 78%, 30 perc múlva is megvolt 65%
-   botido   5%+:   32 tipp (2.1/100 meccs) CLV +6.37% (±1.73), medián +6.75%, pozitív 78%, 30 perc múlva is megvolt 62%
-   orankent 2%+:  271 tipp (17.9/100 meccs) CLV +4.05% (±0.55), medián +4.29%, pozitív 76%, 30 perc múlva is megvolt 62%
-   orankent 3%+:  221 tipp (14.6/100 meccs) CLV +5.08% (±0.59), medián +5.00%, pozitív 81%, 30 perc múlva is megvolt 61%
-   orankent 5%+:  121 tipp (8.0/100 meccs) CLV +6.32% (±0.85), medián +6.66%, pozitív 85%, 30 perc múlva is megvolt 57%
-     ebből győztes:   18 tipp (1.2/100 meccs) CLV +6.31% (±2.90), medián +8.47%, pozitív 72%, 30 perc múlva is megvolt 67%
-     ebből összpont:   42 tipp (2.8/100 meccs) CLV +2.01% (±1.04), medián +3.20%, pozitív 64%, 30 perc múlva is megvolt 74%
-     ebből hendikep:   43 tipp (2.8/100 meccs) CLV +4.18% (±1.22), medián +4.35%, pozitív 84%, 30 perc múlva is megvolt 58%
- bet365: 1348 közös meccs, medián árrés a győztes-piacon: 7.3%
-   botido   2%+:  307 tipp (22.8/100 meccs) CLV +4.33% (±0.54), medián +4.27%, pozitív 72%, 30 perc múlva is megvolt 84%
-   botido   3%+:  246 tipp (18.2/100 meccs) CLV +5.45% (±0.60), medián +5.42%, pozitív 77%, 30 perc múlva is megvolt 84%
-   botido   5%+:  149 tipp (11.1/100 meccs) CLV +6.79% (±0.82), medián +6.69%, pozitív 78%, 30 perc múlva is megvolt 80%
-   orankent 2%+:  554 tipp (41.1/100 meccs) CLV +4.59% (±0.40), medián +4.25%, pozitív 73%, 30 perc múlva is megvolt 83%
-   orankent 3%+:  455 tipp (33.8/100 meccs) CLV +5.82% (±0.45), medián +5.66%, pozitív 78%, 30 perc múlva is megvolt 84%
-   orankent 5%+:  331 tipp (24.6/100 meccs) CLV +7.25% (±0.53), medián +7.03%, pozitív 80%, 30 perc múlva is megvolt 84%
-     ebből győztes:   83 tipp (6.2/100 meccs) CLV +3.58% (±1.23), medián +2.32%, pozitív 64%, 30 perc múlva is megvolt 90%
-     ebből összpont:  115 tipp (8.5/100 meccs) CLV +3.73% (±0.73), medián +4.53%, pozitív 72%, 30 perc múlva is megvolt 80%
-     ebből hendikep:  109 tipp (8.1/100 meccs) CLV +5.53% (±0.89), medián +5.18%, pozitív 79%, 30 perc múlva is megvolt 84%
-
-== basketball: 318 meccs, Pinnacle-piac van: 316
- sportaza: 298 közös meccs, medián árrés a győztes-piacon: 9.9%
-   botido   2%+:   17 tipp (5.7/100 meccs) CLV +2.12% (±2.17), medián +3.75%, pozitív 65%, 30 perc múlva is megvolt 71%
-   botido   3%+:    9 tipp (3.0/100 meccs) CLV +0.53% (±3.10), medián +4.36%, pozitív 78%, 30 perc múlva is megvolt 67%
-   botido   5%+:    3 tipp (1.0/100 meccs) CLV +0.01% (±7.68), medián +4.87%, pozitív 67%, 30 perc múlva is megvolt 100%
-   orankent 2%+:   54 tipp (18.1/100 meccs) CLV +1.85% (±1.48), medián +3.73%, pozitív 69%, 30 perc múlva is megvolt 52%
-   orankent 3%+:   40 tipp (13.4/100 meccs) CLV +2.38% (±1.86), medián +4.36%, pozitív 75%, 30 perc múlva is megvolt 52%
-   orankent 5%+:   18 tipp (6.0/100 meccs) CLV +3.56% (±3.61), medián +9.25%, pozitív 72%, 30 perc múlva is megvolt 56%
-     ebből győztes: 1 tipp
-     ebből összpont:   11 tipp (3.7/100 meccs) CLV +3.04% (±1.95), medián +1.80%, pozitív 64%, 30 perc múlva is megvolt 82%
-     ebből hendikep:    5 tipp (1.7/100 meccs) CLV +3.62% (±5.14), medián +6.01%, pozitív 80%, 30 perc múlva is megvolt 40%
- bet365: 277 közös meccs, medián árrés a győztes-piacon: 7.4%
-   botido   2%+:   92 tipp (33.2/100 meccs) CLV +4.05% (±1.13), medián +4.65%, pozitív 64%, 30 perc múlva is megvolt 85%
-   botido   3%+:   78 tipp (28.2/100 meccs) CLV +5.18% (±1.21), medián +5.50%, pozitív 71%, 30 perc múlva is megvolt 86%
-   botido   5%+:   49 tipp (17.7/100 meccs) CLV +6.82% (±1.64), medián +6.69%, pozitív 71%, 30 perc múlva is megvolt 80%
-   orankent 2%+:  154 tipp (55.6/100 meccs) CLV +3.92% (±0.88), medián +4.77%, pozitív 67%, 30 perc múlva is megvolt 78%
-   orankent 3%+:  128 tipp (46.2/100 meccs) CLV +5.36% (±1.01), medián +6.00%, pozitív 72%, 30 perc múlva is megvolt 80%
-   orankent 5%+:   89 tipp (32.1/100 meccs) CLV +7.41% (±1.22), medián +7.15%, pozitív 74%, 30 perc múlva is megvolt 79%
-     ebből győztes:   16 tipp (5.8/100 meccs) CLV +4.53% (±3.39), medián +3.24%, pozitív 56%, 30 perc múlva is megvolt 100%
-     ebből összpont:   32 tipp (11.6/100 meccs) CLV +2.94% (±1.59), medián +2.99%, pozitív 56%, 30 perc múlva is megvolt 81%
-     ebből hendikep:   44 tipp (15.9/100 meccs) CLV +4.67% (±1.69), medián +5.57%, pozitív 73%, 30 perc múlva is megvolt 82%
- bet365 ligák (tipp, meccs, átlag CLV%): [('USA NCAA, Regular Season', 7, 65, 4.2), ('Brazil NBB', 5, 7, 2.5), ('Germany Pro B', 5, 6, 1.5), ('Italy Serie B', 4, 7, -1.7), ('Japan B League Premier', 4, 7, 11.0), ('Japan B League One', 4, 6, 1.0), ('International FIBA Champions League', 3, 4, 5.5), ('Switzerland SB League', 3, 3, 3.6), ('USA NBA', 3, 11, 6.7), ('Germany BBL', 3, 4, 14.3)]
-
-== tennis: 323 meccs, Pinnacle-piac van: 314
- sportaza: 310 közös meccs, medián árrés a győztes-piacon: 9.1%
-   botido   2%+: 1 tipp
-   botido   3%+: 1 tipp
-   botido   5%+: 0 tipp
-   orankent 2%+:    7 tipp (2.3/100 meccs) CLV +7.59% (±4.35), medián +4.97%, pozitív 86%, 30 perc múlva is megvolt 43%
-   orankent 3%+:    7 tipp (2.3/100 meccs) CLV +7.59% (±4.35), medián +4.97%, pozitív 86%, 30 perc múlva is megvolt 43%
-   orankent 5%+:    5 tipp (1.6/100 meccs) CLV +11.00% (±5.08), medián +6.91%, pozitív 100%, 30 perc múlva is megvolt 40%
-     ebből győztes: 1 tipp
-     ebből összpont: 0 tipp
-     ebből hendikep: 0 tipp
- bet365: 252 közös meccs, medián árrés a győztes-piacon: 7.1%
-   botido   2%+:    7 tipp (2.8/100 meccs) CLV +1.03% (±4.45), medián -3.25%, pozitív 43%, 30 perc múlva is megvolt 71%
-   botido   3%+:    4 tipp (1.6/100 meccs) CLV +2.65% (±8.02), medián +13.62%, pozitív 50%, 30 perc múlva is megvolt 50%
-   botido   5%+: 1 tipp
-   orankent 2%+:   24 tipp (9.5/100 meccs) CLV +2.22% (±1.76), medián +1.33%, pozitív 58%, 30 perc múlva is megvolt 71%
-   orankent 3%+:   16 tipp (6.3/100 meccs) CLV +2.81% (±2.46), medián +1.33%, pozitív 62%, 30 perc múlva is megvolt 62%
-   orankent 5%+:    7 tipp (2.8/100 meccs) CLV -1.39% (±2.99), medián -3.67%, pozitív 43%, 30 perc múlva is megvolt 57%
-     ebből győztes:    7 tipp (2.8/100 meccs) CLV +1.03% (±4.45), medián -3.25%, pozitív 43%, 30 perc múlva is megvolt 71%
-     ebből összpont: 0 tipp
-     ebből hendikep: 0 tipp
- bet365 ligák (tipp, meccs, átlag CLV%): [('ITF Men Santiago', 1, 18, -3.3), ('ITF Women Lima', 1, 22, -3.8), ('ITF Women Mogi Das Cruzes', 1, 20, 3.6), ('ITF Women Monastir', 1, 16, -8.5), ('ITF Women Singapore', 1, 19, 13.6), ('ITF Women Punta Cana', 1, 22, 19.0), ('WTA 125K WTA 125K Limoges, France Women Singles', 1, 12, -13.5)]
-
-== icehockey: 328 meccs, Pinnacle-piac van: 312
- sportaza: 258 közös meccs, medián árrés a győztes-piacon: 14.0%
-   botido   2%+:    8 tipp (3.1/100 meccs) CLV +4.82% (±2.51), medián +3.19%, pozitív 88%, 30 perc múlva is megvolt 62%
-   botido   3%+:    7 tipp (2.7/100 meccs) CLV +5.47% (±2.80), medián +3.19%, pozitív 86%, 30 perc múlva is megvolt 57%
-   botido   5%+: 0 tipp
-   orankent 2%+:   13 tipp (5.0/100 meccs) CLV +4.30% (±2.63), medián +3.12%, pozitív 77%, 30 perc múlva is megvolt 69%
-   orankent 3%+:   10 tipp (3.9/100 meccs) CLV +7.57% (±2.36), medián +6.38%, pozitív 90%, 30 perc múlva is megvolt 60%
-   orankent 5%+: 1 tipp
-     ebből győztes: 1 tipp
-     ebből összpont:    4 tipp (1.6/100 meccs) CLV +1.94% (±1.62), medián +3.19%, pozitív 75%, 30 perc múlva is megvolt 50%
-     ebből hendikep:    3 tipp (1.2/100 meccs) CLV +3.25% (±1.77), medián +3.12%, pozitív 100%, 30 perc múlva is megvolt 100%
- bet365: 220 közös meccs, medián árrés a győztes-piacon: 9.1%
-   botido   2%+:   16 tipp (7.3/100 meccs) CLV +3.17% (±2.35), medián +2.23%, pozitív 62%, 30 perc múlva is megvolt 81%
-   botido   3%+:    9 tipp (4.1/100 meccs) CLV +5.95% (±3.47), medián +4.58%, pozitív 67%, 30 perc múlva is megvolt 67%
-   botido   5%+:    6 tipp (2.7/100 meccs) CLV +8.61% (±4.88), medián +7.14%, pozitív 83%, 30 perc múlva is megvolt 67%
-   orankent 2%+:   36 tipp (16.4/100 meccs) CLV +4.36% (±1.51), medián +2.42%, pozitív 69%, 30 perc múlva is megvolt 86%
-   orankent 3%+:   25 tipp (11.4/100 meccs) CLV +7.07% (±1.80), medián +4.93%, pozitív 80%, 30 perc múlva is megvolt 76%
-   orankent 5%+:   16 tipp (7.3/100 meccs) CLV +9.10% (±2.45), medián +7.14%, pozitív 81%, 30 perc múlva is megvolt 81%
-     ebből győztes:   14 tipp (6.4/100 meccs) CLV +2.40% (±2.56), medián +2.20%, pozitív 57%, 30 perc múlva is megvolt 79%
+== mind: 172 meccs, Pinnacle-piac van: 166
+ sportaza: 165 közös meccs, medián árrés a győztes-piacon: 6.9%
+   botido   2%+:    6 tipp (3.6/100 meccs) CLV +6.84% (±1.77), medián +5.48%, pozitív 100%, 30 perc múlva is megvolt 83%
+   botido   3%+:    5 tipp (3.0/100 meccs) CLV +7.39% (±2.06), medián +5.48%, pozitív 100%, 30 perc múlva is megvolt 80%
+   botido   5%+:    4 tipp (2.4/100 meccs) CLV +7.99% (±2.55), medián +7.80%, pozitív 100%, 30 perc múlva is megvolt 75%
+   orankent 2%+:   16 tipp (9.7/100 meccs) CLV +3.37% (±1.64), medián +4.65%, pozitív 69%, 30 perc múlva is megvolt 75%
+   orankent 3%+:   15 tipp (9.1/100 meccs) CLV +3.70% (±1.60), medián +4.65%, pozitív 73%, 30 perc múlva is megvolt 73%
+   orankent 5%+:    7 tipp (4.2/100 meccs) CLV +7.81% (±1.45), medián +7.80%, pozitív 100%, 30 perc múlva is megvolt 57%
+     ebből győztes:    4 tipp (2.4/100 meccs) CLV +5.10% (±0.95), medián +4.95%, pozitív 100%, 30 perc múlva is megvolt 100%
      ebből összpont: 1 tipp
      ebből hendikep: 1 tipp
- bet365 ligák (tipp, meccs, átlag CLV%): [('USA AHL', 3, 17, 2.7), ('France Ligue Magnus', 2, 5, -3.7), ('USA NHL', 2, 23, -0.1), ('Switzerland National League', 2, 12, 4.4), ('Poland Polska Hokej Liga', 1, 5, -1.4), ('Sweden Allsvenskan', 1, 9, -2.5), ('Finland U20 SM Sarja', 1, 7, 2.2), ('International Champions Hockey League', 1, 1, -5.1), ('USA PWHL, Women', 1, 5, 14.3), ('England Elite League', 1, 6, 4.6)]
+ bet365: 142 közös meccs, medián árrés a győztes-piacon: 5.8%
+   botido   2%+:   12 tipp (8.5/100 meccs) CLV +3.05% (±0.85), medián +3.78%, pozitív 75%, 30 perc múlva is megvolt 100%
+   botido   3%+:   10 tipp (7.0/100 meccs) CLV +3.05% (±1.02), medián +3.78%, pozitív 70%, 30 perc múlva is megvolt 90%
+   botido   5%+:    5 tipp (3.5/100 meccs) CLV +3.28% (±1.62), medián +3.78%, pozitív 60%, 30 perc múlva is megvolt 80%
+   orankent 2%+:   29 tipp (20.4/100 meccs) CLV +4.32% (±0.76), medián +3.78%, pozitív 83%, 30 perc múlva is megvolt 79%
+   orankent 3%+:   23 tipp (16.2/100 meccs) CLV +5.03% (±0.88), medián +4.95%, pozitív 83%, 30 perc múlva is megvolt 78%
+   orankent 5%+:   14 tipp (9.9/100 meccs) CLV +6.70% (±1.04), medián +7.36%, pozitív 86%, 30 perc múlva is megvolt 93%
+     ebből győztes:   10 tipp (7.0/100 meccs) CLV +2.85% (±0.97), medián +3.78%, pozitív 70%, 30 perc múlva is megvolt 100%
+     ebből összpont:    2 tipp (1.4/100 meccs) CLV +4.06% (±2.04), medián +6.10%, pozitív 100%, 30 perc múlva is megvolt 100%
+     ebből hendikep: 0 tipp
 
-== handball: 231 meccs, Pinnacle-piac van: 231
- sportaza: 220 közös meccs, medián árrés a győztes-piacon: 0.0%
-   botido   2%+:   26 tipp (11.8/100 meccs) CLV +1.37% (±1.46), medián +3.57%, pozitív 62%, 30 perc múlva is megvolt 73%
-   botido   3%+:   22 tipp (10.0/100 meccs) CLV +2.18% (±1.77), medián +4.73%, pozitív 68%, 30 perc múlva is megvolt 64%
-   botido   5%+:   10 tipp (4.5/100 meccs) CLV +1.23% (±2.00), medián +5.05%, pozitív 60%, 30 perc múlva is megvolt 60%
-   orankent 2%+:   56 tipp (25.5/100 meccs) CLV +2.58% (±0.87), medián +3.25%, pozitív 71%, 30 perc múlva is megvolt 68%
-   orankent 3%+:   45 tipp (20.5/100 meccs) CLV +3.44% (±0.95), medián +4.07%, pozitív 78%, 30 perc múlva is megvolt 64%
-   orankent 5%+:   26 tipp (11.8/100 meccs) CLV +2.57% (±1.31), medián +4.73%, pozitív 69%, 30 perc múlva is megvolt 50%
-     ebből győztes: 0 tipp
-     ebből összpont:   24 tipp (10.9/100 meccs) CLV +1.64% (±1.57), medián +3.75%, pozitív 62%, 30 perc múlva is megvolt 75%
-     ebből hendikep:    2 tipp (0.9/100 meccs) CLV -1.79% (±2.28), medián +0.49%, pozitív 50%, 30 perc múlva is megvolt 50%
- bet365: 206 közös meccs, medián árrés a győztes-piacon: 7.8%
-   botido   2%+:   98 tipp (47.6/100 meccs) CLV +3.21% (±0.84), medián +4.25%, pozitív 72%, 30 perc múlva is megvolt 86%
-   botido   3%+:   83 tipp (40.3/100 meccs) CLV +4.01% (±0.92), medián +4.96%, pozitív 75%, 30 perc múlva is megvolt 87%
-   botido   5%+:   51 tipp (24.8/100 meccs) CLV +4.99% (±1.25), medián +6.43%, pozitív 76%, 30 perc múlva is megvolt 84%
-   orankent 2%+:  143 tipp (69.4/100 meccs) CLV +4.43% (±0.75), medián +4.53%, pozitív 76%, 30 perc múlva is megvolt 84%
-   orankent 3%+:  126 tipp (61.2/100 meccs) CLV +5.18% (±0.80), medián +5.44%, pozitív 78%, 30 perc múlva is megvolt 85%
-   orankent 5%+:   93 tipp (45.1/100 meccs) CLV +6.91% (±0.92), medián +7.08%, pozitív 81%, 30 perc múlva is megvolt 87%
-     ebből győztes:   24 tipp (11.7/100 meccs) CLV +1.97% (±2.20), medián +2.00%, pozitív 58%, 30 perc múlva is megvolt 92%
-     ebből összpont:   69 tipp (33.5/100 meccs) CLV +3.60% (±0.91), medián +4.61%, pozitív 77%, 30 perc múlva is megvolt 84%
-     ebből hendikep:    5 tipp (2.4/100 meccs) CLV +3.78% (±2.27), medián +3.33%, pozitív 80%, 30 perc múlva is megvolt 80%
- bet365 ligák (tipp, meccs, átlag CLV%): [('Denmark Herreligaen', 12, 21, 5.5), ('Switzerland MNLA', 8, 10, 0.4), ('International European Championship Women', 8, 17, 0.9), ('Germany Bundesliga', 7, 14, 0.5), ('France LNH Proligue', 7, 11, 8.3), ('Austria HLA Meisterliga', 5, 6, 4.8), ('Germany 2. HBL', 5, 12, -3.4), ('Sweden Handbollsligan', 5, 14, 8.4), ('Portugal 1a Divisao', 5, 12, 0.1), ('Germany 2. Bundesliga, Women', 5, 6, 6.2)]
-
-== volleyball: 304 meccs, Pinnacle-piac van: 297
- sportaza: 267 közös meccs, medián árrés a győztes-piacon: 8.0%
-   botido   2%+:   37 tipp (13.9/100 meccs) CLV +6.07% (±1.59), medián +6.26%, pozitív 81%, 30 perc múlva is megvolt 54%
-   botido   3%+:   28 tipp (10.5/100 meccs) CLV +7.74% (±1.78), medián +7.44%, pozitív 82%, 30 perc múlva is megvolt 68%
-   botido   5%+:   17 tipp (6.4/100 meccs) CLV +10.16% (±2.42), medián +8.47%, pozitív 88%, 30 perc múlva is megvolt 59%
-   orankent 2%+:  101 tipp (37.8/100 meccs) CLV +6.24% (±0.85), medián +6.16%, pozitív 82%, 30 perc múlva is megvolt 64%
-   orankent 3%+:   90 tipp (33.7/100 meccs) CLV +6.74% (±0.88), medián +6.27%, pozitív 83%, 30 perc múlva is megvolt 63%
-   orankent 5%+:   59 tipp (22.1/100 meccs) CLV +8.44% (±0.96), medián +7.42%, pozitív 93%, 30 perc múlva is megvolt 59%
-     ebből győztes:   13 tipp (4.9/100 meccs) CLV +8.52% (±3.07), medián +8.47%, pozitív 77%, 30 perc múlva is megvolt 62%
-     ebből összpont: 0 tipp
-     ebből hendikep:   24 tipp (9.0/100 meccs) CLV +4.74% (±1.79), medián +5.00%, pozitív 83%, 30 perc múlva is megvolt 50%
- bet365: 261 közös meccs, medián árrés a győztes-piacon: 6.9%
-   botido   2%+:   65 tipp (24.9/100 meccs) CLV +7.64% (±1.03), medián +6.26%, pozitív 88%, 30 perc múlva is megvolt 91%
-   botido   3%+:   52 tipp (19.9/100 meccs) CLV +8.42% (±1.20), medián +6.26%, pozitív 90%, 30 perc múlva is megvolt 88%
-   botido   5%+:   31 tipp (11.9/100 meccs) CLV +9.37% (±1.65), medián +8.40%, pozitív 87%, 30 perc múlva is megvolt 87%
-   orankent 2%+:  132 tipp (50.6/100 meccs) CLV +6.79% (±0.73), medián +5.91%, pozitív 83%, 30 perc múlva is megvolt 92%
-   orankent 3%+:  112 tipp (42.9/100 meccs) CLV +7.78% (±0.78), medián +6.76%, pozitív 88%, 30 perc múlva is megvolt 90%
-   orankent 5%+:   88 tipp (33.7/100 meccs) CLV +8.28% (±0.87), medián +7.83%, pozitív 89%, 30 perc múlva is megvolt 89%
-     ebből győztes:   16 tipp (6.1/100 meccs) CLV +7.68% (±2.58), medián +5.91%, pozitív 88%, 30 perc múlva is megvolt 100%
-     ebből összpont: 0 tipp
-     ebből hendikep:   49 tipp (18.8/100 meccs) CLV +7.63% (±1.10), medián +6.28%, pozitív 88%, 30 perc múlva is megvolt 88%
- bet365 ligák (tipp, meccs, átlag CLV%): [('Turkiye Efeler Ligi', 4, 9, 6.7), ('France Ligue A', 4, 11, 4.2), ('Poland Liga Siatkowki, Women', 4, 5, 4.7), ('France Ligue B', 4, 8, 8.1), ('International CEV Champions League, Women', 3, 6, 12.0), ('Italy Serie A2, Women', 3, 9, 4.6), ('Brazil Superliga, Women', 2, 8, 9.3), ('Japan SV League, Women', 2, 10, 3.4), ('Japan SV League', 2, 5, 7.0), ('Italy Serie A2', 2, 4, 5.9)]
-
-== american-football: 33 meccs, Pinnacle-piac van: 33
- sportaza: 33 közös meccs, medián árrés a győztes-piacon: 7.7%
-   botido   2%+:    4 tipp (12.1/100 meccs) CLV +6.90% (±2.30), medián +10.53%, pozitív 100%, 30 perc múlva is megvolt 50%
-   botido   3%+:    2 tipp (6.1/100 meccs) CLV +6.36% (±4.65), medián +11.02%, pozitív 100%, 30 perc múlva is megvolt 0%
+== snooker: 63 meccs, Pinnacle-piac van: 63
+ sportaza: 63 közös meccs, medián árrés a győztes-piacon: 5.4%
+   botido   2%+:    3 tipp (4.8/100 meccs) CLV +4.20% (±0.42), medián +4.12%, pozitív 100%, 30 perc múlva is megvolt 100%
+   botido   3%+:    2 tipp (3.2/100 meccs) CLV +4.24% (±0.72), medián +4.95%, pozitív 100%, 30 perc múlva is megvolt 100%
    botido   5%+: 1 tipp
-   orankent 2%+:   13 tipp (39.4/100 meccs) CLV +5.91% (±0.75), medián +5.01%, pozitív 100%, 30 perc múlva is megvolt 62%
-   orankent 3%+:   11 tipp (33.3/100 meccs) CLV +6.22% (±0.86), medián +5.75%, pozitív 100%, 30 perc múlva is megvolt 64%
-   orankent 5%+:    5 tipp (15.2/100 meccs) CLV +7.88% (±1.42), medián +6.66%, pozitív 100%, 30 perc múlva is megvolt 80%
-     ebből győztes: 0 tipp
-     ebből összpont: 1 tipp
-     ebből hendikep:    3 tipp (9.1/100 meccs) CLV +8.63% (±2.15), medián +10.53%, pozitív 100%, 30 perc múlva is megvolt 67%
- bet365: 33 közös meccs, medián árrés a győztes-piacon: 4.5%
-   botido   2%+:    8 tipp (24.2/100 meccs) CLV +4.84% (±2.27), medián +4.51%, pozitív 88%, 30 perc múlva is megvolt 62%
-   botido   3%+:    5 tipp (15.2/100 meccs) CLV +7.38% (±2.67), medián +4.51%, pozitív 100%, 30 perc múlva is megvolt 40%
-   botido   5%+:    2 tipp (6.1/100 meccs) CLV +13.49% (±2.47), medián +15.96%, pozitív 100%, 30 perc múlva is megvolt 50%
-   orankent 2%+:   21 tipp (63.6/100 meccs) CLV +4.76% (±1.20), medián +4.17%, pozitív 86%, 30 perc múlva is megvolt 67%
-   orankent 3%+:   15 tipp (45.5/100 meccs) CLV +6.04% (±1.44), medián +6.08%, pozitív 87%, 30 perc múlva is megvolt 87%
-   orankent 5%+:   13 tipp (39.4/100 meccs) CLV +6.33% (±1.65), medián +6.08%, pozitív 85%, 30 perc múlva is megvolt 77%
-     ebből győztes: 0 tipp
-     ebből összpont:    4 tipp (12.1/100 meccs) CLV +6.74% (±3.19), medián +5.16%, pozitív 100%, 30 perc múlva is megvolt 50%
-     ebből hendikep:    4 tipp (12.1/100 meccs) CLV +2.95% (±3.41), medián +4.12%, pozitív 75%, 30 perc múlva is megvolt 75%
- bet365 ligák (tipp, meccs, átlag CLV%): [('USA NCAA Division I, FBS Post Season', 4, 13, 9.1), ('USA NFL', 2, 18, 2.9), ('USA NCAA Division I, FCS National Championship', 2, 2, -1.7)]
+   orankent 2%+:    5 tipp (7.9/100 meccs) CLV +2.48% (±1.60), medián +3.62%, pozitív 80%, 30 perc múlva is megvolt 100%
+   orankent 3%+:    5 tipp (7.9/100 meccs) CLV +2.48% (±1.60), medián +3.62%, pozitív 80%, 30 perc múlva is megvolt 100%
+   orankent 5%+:    2 tipp (3.2/100 meccs) CLV +4.24% (±0.72), medián +4.95%, pozitív 100%, 30 perc múlva is megvolt 100%
+     ebből győztes:    3 tipp (4.8/100 meccs) CLV +4.20% (±0.42), medián +4.12%, pozitív 100%, 30 perc múlva is megvolt 100%
+     ebből összpont: 0 tipp
+     ebből hendikep: 0 tipp
+ bet365: 63 közös meccs, medián árrés a győztes-piacon: 5.5%
+   botido   2%+:    4 tipp (6.3/100 meccs) CLV +3.72% (±0.62), medián +4.12%, pozitív 100%, 30 perc múlva is megvolt 100%
+   botido   3%+:    2 tipp (3.2/100 meccs) CLV +4.37% (±0.58), medián +4.95%, pozitív 100%, 30 perc múlva is megvolt 100%
+   botido   5%+: 1 tipp
+   orankent 2%+:    6 tipp (9.5/100 meccs) CLV +2.37% (±1.30), medián +3.78%, pozitív 83%, 30 perc múlva is megvolt 100%
+   orankent 3%+:    5 tipp (7.9/100 meccs) CLV +2.43% (±1.59), medián +3.78%, pozitív 80%, 30 perc múlva is megvolt 80%
+   orankent 5%+:    2 tipp (3.2/100 meccs) CLV +4.37% (±0.58), medián +4.95%, pozitív 100%, 30 perc múlva is megvolt 100%
+     ebből győztes:    4 tipp (6.3/100 meccs) CLV +3.72% (±0.62), medián +4.12%, pozitív 100%, 30 perc múlva is megvolt 100%
+     ebből összpont: 0 tipp
+     ebből hendikep: 0 tipp
+ bet365 ligák (tipp, meccs, átlag CLV%): [('International Scottish Open', 4, 63, 3.7)]
 
-== darts: 68 meccs, Pinnacle-piac van: 14
- sportaza: 14 közös meccs, medián árrés a győztes-piacon: 4.1%
+== mma: 14 meccs, Pinnacle-piac van: 14
+ sportaza: 14 közös meccs, medián árrés a győztes-piacon: 8.0%
    botido   2%+: 0 tipp
    botido   3%+: 0 tipp
    botido   5%+: 0 tipp
-   orankent 2%+: 1 tipp
-   orankent 3%+: 1 tipp
-   orankent 5%+: 0 tipp
-     ebből győztes: 0 tipp
-     ebből összpont: 0 tipp
-     ebből hendikep: 0 tipp
- bet365: 14 közös meccs, medián árrés a győztes-piacon: 5.5%
-   botido   2%+: 0 tipp
-   botido   3%+: 0 tipp
-   botido   5%+: 0 tipp
-   orankent 2%+:    2 tipp (14.3/100 meccs) CLV -8.17% (±6.62), medián -1.55%, pozitív 0%, 30 perc múlva is megvolt 100%
-   orankent 3%+: 1 tipp
-   orankent 5%+: 0 tipp
-     ebből győztes: 0 tipp
-     ebből összpont: 0 tipp
-     ebből hendikep: 0 tipp
- bet365 ligák (tipp, meccs, átlag CLV%): []
-
-== rugby: 33 meccs, Pinnacle-piac van: 31
- sportaza: 29 közös meccs, medián árrés a győztes-piacon: 7.0%
-   botido   2%+:    5 tipp (17.2/100 meccs) CLV +2.02% (±2.70), medián +2.84%, pozitív 80%, 30 perc múlva is megvolt 100%
-   botido   3%+:    2 tipp (6.9/100 meccs) CLV -0.06% (±7.80), medián +7.74%, pozitív 50%, 30 perc múlva is megvolt 100%
-   botido   5%+: 1 tipp
-   orankent 2%+:    5 tipp (17.2/100 meccs) CLV +1.56% (±2.70), medián +1.59%, pozitív 80%, 30 perc múlva is megvolt 80%
-   orankent 3%+:    3 tipp (10.3/100 meccs) CLV +0.13% (±4.51), medián +0.51%, pozitív 67%, 30 perc múlva is megvolt 100%
-   orankent 5%+: 1 tipp
-     ebből győztes: 0 tipp
-     ebből összpont: 1 tipp
-     ebből hendikep:    4 tipp (13.8/100 meccs) CLV +1.08% (±3.26), medián +2.84%, pozitív 75%, 30 perc múlva is megvolt 100%
- bet365: 30 közös meccs, medián árrés a győztes-piacon: 6.6%
-   botido   2%+:   11 tipp (36.7/100 meccs) CLV +4.82% (±1.77), medián +4.09%, pozitív 82%, 30 perc múlva is megvolt 55%
-   botido   3%+:    9 tipp (30.0/100 meccs) CLV +5.54% (±2.07), medián +5.00%, pozitív 89%, 30 perc múlva is megvolt 56%
-   botido   5%+:    6 tipp (20.0/100 meccs) CLV +6.82% (±3.03), medián +6.66%, pozitív 83%, 30 perc múlva is megvolt 33%
-   orankent 2%+:   16 tipp (53.3/100 meccs) CLV +2.04% (±1.24), medián +3.42%, pozitív 69%, 30 perc múlva is megvolt 69%
-   orankent 3%+:   14 tipp (46.7/100 meccs) CLV +3.39% (±1.81), medián +3.66%, pozitív 79%, 30 perc múlva is megvolt 64%
-   orankent 5%+:    9 tipp (30.0/100 meccs) CLV +5.62% (±2.94), medián +5.00%, pozitív 78%, 30 perc múlva is megvolt 67%
-     ebből győztes: 0 tipp
-     ebből összpont:    9 tipp (30.0/100 meccs) CLV +5.03% (±2.18), medián +5.00%, pozitív 78%, 30 perc múlva is megvolt 56%
-     ebből hendikep:    2 tipp (6.7/100 meccs) CLV +3.88% (±0.21), medián +4.09%, pozitív 100%, 30 perc múlva is megvolt 50%
- bet365 ligák (tipp, meccs, átlag CLV%): [('Rugby Union United Rugby Championship', 6, 8, 6.9), ('Rugby Union Top 14', 5, 7, 2.3)]
-
-== cs: 84 meccs, Pinnacle-piac van: 78
- sportaza: 67 közös meccs, medián árrés a győztes-piacon: 9.2%
-   botido   2%+:    4 tipp (6.0/100 meccs) CLV +1.98% (±2.31), medián +5.39%, pozitív 75%, 30 perc múlva is megvolt 75%
-   botido   3%+: 1 tipp
-   botido   5%+: 0 tipp
-   orankent 2%+:   19 tipp (28.4/100 meccs) CLV +2.66% (±2.55), medián +3.43%, pozitív 74%, 30 perc múlva is megvolt 58%
-   orankent 3%+:   14 tipp (20.9/100 meccs) CLV +4.95% (±2.39), medián +3.64%, pozitív 86%, 30 perc múlva is megvolt 57%
-   orankent 5%+:    6 tipp (9.0/100 meccs) CLV +5.42% (±5.22), medián +2.06%, pozitív 83%, 30 perc múlva is megvolt 50%
-     ebből győztes: 1 tipp
-     ebből összpont: 1 tipp
-     ebből hendikep:    2 tipp (3.0/100 meccs) CLV +5.71% (±0.32), medián +6.03%, pozitív 100%, 30 perc múlva is megvolt 50%
- bet365: 55 közös meccs, medián árrés a győztes-piacon: 7.6%
-   botido   2%+:   10 tipp (18.2/100 meccs) CLV -0.47% (±3.39), medián +4.20%, pozitív 60%, 30 perc múlva is megvolt 90%
-   botido   3%+:    6 tipp (10.9/100 meccs) CLV +2.40% (±4.12), medián +8.30%, pozitív 67%, 30 perc múlva is megvolt 100%
-   botido   5%+:    3 tipp (5.5/100 meccs) CLV +8.54% (±1.24), medián +8.30%, pozitív 100%, 30 perc múlva is megvolt 100%
-   orankent 2%+:   26 tipp (47.3/100 meccs) CLV +3.26% (±2.07), medián +3.42%, pozitív 65%, 30 perc múlva is megvolt 96%
-   orankent 3%+:   18 tipp (32.7/100 meccs) CLV +5.06% (±2.77), medián +8.19%, pozitív 72%, 30 perc múlva is megvolt 100%
-   orankent 5%+:   16 tipp (29.1/100 meccs) CLV +6.20% (±2.94), medián +8.69%, pozitív 75%, 30 perc múlva is megvolt 100%
-     ebből győztes:    6 tipp (10.9/100 meccs) CLV +2.28% (±5.05), medián +8.30%, pozitív 83%, 30 perc múlva is megvolt 83%
-     ebből összpont: 0 tipp
-     ebből hendikep:    4 tipp (7.3/100 meccs) CLV -4.59% (±3.61), medián -1.58%, pozitív 25%, 30 perc múlva is megvolt 100%
- bet365 ligák (tipp, meccs, átlag CLV%): [('Counter-Strike 2 European Pro League Series 11', 4, 9, 6.8), ('Counter-Strike 2 DraculaN', 2, 30, 2.1), ('Counter-Strike 2 Roman Imperium Cup X', 2, 17, -7.6), ('Counter-Strike 2 ESL Challenger League Season 52: South America', 2, 3, -10.5)]
-
-== dota: 20 meccs, Pinnacle-piac van: 19
- sportaza: 14 közös meccs, medián árrés a győztes-piacon: 9.2%
-   botido   2%+: 1 tipp
-   botido   3%+: 0 tipp
-   botido   5%+: 0 tipp
-   orankent 2%+:    2 tipp (14.3/100 meccs) CLV -10.65% (±0.80), medián -9.85%, pozitív 0%, 30 perc múlva is megvolt 100%
+   orankent 2%+: 0 tipp
    orankent 3%+: 0 tipp
    orankent 5%+: 0 tipp
+     ebből győztes: 0 tipp
+     ebből összpont: 0 tipp
+     ebből hendikep: 0 tipp
+ bet365: 14 közös meccs, medián árrés a győztes-piacon: 6.3%
+   botido   2%+:    4 tipp (28.6/100 meccs) CLV +2.29% (±1.84), medián +2.63%, pozitív 50%, 30 perc múlva is megvolt 100%
+   botido   3%+:    4 tipp (28.6/100 meccs) CLV +2.29% (±1.84), medián +2.63%, pozitív 50%, 30 perc múlva is megvolt 75%
+   botido   5%+:    3 tipp (21.4/100 meccs) CLV +2.17% (±2.60), medián -0.33%, pozitív 33%, 30 perc múlva is megvolt 67%
+   orankent 2%+:    4 tipp (28.6/100 meccs) CLV +2.29% (±1.84), medián +2.63%, pozitív 50%, 30 perc múlva is megvolt 100%
+   orankent 3%+:    4 tipp (28.6/100 meccs) CLV +2.29% (±1.84), medián +2.63%, pozitív 50%, 30 perc múlva is megvolt 100%
+   orankent 5%+:    3 tipp (21.4/100 meccs) CLV +2.17% (±2.60), medián -0.33%, pozitív 33%, 30 perc múlva is megvolt 100%
+     ebből győztes:    4 tipp (28.6/100 meccs) CLV +2.29% (±1.84), medián +2.63%, pozitív 50%, 30 perc múlva is megvolt 100%
+     ebből összpont: 0 tipp
+     ebből hendikep: 0 tipp
+ bet365 ligák (tipp, meccs, átlag CLV%): [('PFL PFL Lyon', 4, 14, 2.3)]
+
+== cricket: 33 meccs, Pinnacle-piac van: 31
+ sportaza: 31 közös meccs, medián árrés a győztes-piacon: 7.8%
+   botido   2%+: 0 tipp
+   botido   3%+: 0 tipp
+   botido   5%+: 0 tipp
+   orankent 2%+:    2 tipp (6.5/100 meccs) CLV +4.26% (±6.22), medián +10.47%, pozitív 50%, 30 perc múlva is megvolt 50%
+   orankent 3%+: 1 tipp
+   orankent 5%+: 0 tipp
+     ebből győztes: 0 tipp
+     ebből összpont: 0 tipp
+     ebből hendikep: 0 tipp
+ bet365: 31 közös meccs, medián árrés a győztes-piacon: 5.2%
+   botido   2%+:    2 tipp (6.5/100 meccs) CLV +2.23% (±4.19), medián +6.42%, pozitív 50%, 30 perc múlva is megvolt 100%
+   botido   3%+:    2 tipp (6.5/100 meccs) CLV +2.23% (±4.19), medián +6.42%, pozitív 50%, 30 perc múlva is megvolt 100%
+   botido   5%+: 0 tipp
+   orankent 2%+:    4 tipp (12.9/100 meccs) CLV +3.47% (±3.62), medián +6.42%, pozitív 50%, 30 perc múlva is megvolt 75%
+   orankent 3%+:    3 tipp (9.7/100 meccs) CLV +5.59% (±4.14), medián +6.42%, pozitív 67%, 30 perc múlva is megvolt 100%
+   orankent 5%+: 1 tipp
+     ebből győztes:    2 tipp (6.5/100 meccs) CLV +2.23% (±4.19), medián +6.42%, pozitív 50%, 30 perc múlva is megvolt 100%
+     ebből összpont: 0 tipp
+     ebből hendikep: 0 tipp
+ bet365 ligák (tipp, meccs, átlag CLV%): [('Australia Big Bash League', 2, 8, 2.2)]
+
+== baseball: 36 meccs, Pinnacle-piac van: 35
+ sportaza: 34 közös meccs, medián árrés a győztes-piacon: 7.0%
+   botido   2%+:    2 tipp (5.9/100 meccs) CLV +10.32% (±4.85), medián +15.17%, pozitív 100%, 30 perc múlva is megvolt 50%
+   botido   3%+:    2 tipp (5.9/100 meccs) CLV +10.32% (±4.85), medián +15.17%, pozitív 100%, 30 perc múlva is megvolt 50%
+   botido   5%+:    2 tipp (5.9/100 meccs) CLV +10.32% (±4.85), medián +15.17%, pozitív 100%, 30 perc múlva is megvolt 50%
+   orankent 2%+:    5 tipp (14.7/100 meccs) CLV +8.61% (±1.85), medián +8.65%, pozitív 100%, 30 perc múlva is megvolt 40%
+   orankent 3%+:    5 tipp (14.7/100 meccs) CLV +8.61% (±1.85), medián +8.65%, pozitív 100%, 30 perc múlva is megvolt 40%
+   orankent 5%+:    4 tipp (11.8/100 meccs) CLV +9.60% (±2.02), medián +9.11%, pozitív 100%, 30 perc múlva is megvolt 25%
+     ebből győztes: 0 tipp
+     ebből összpont: 1 tipp
+     ebből hendikep: 1 tipp
+ bet365: 34 közös meccs, medián árrés a győztes-piacon: 7.5%
+   botido   2%+:    2 tipp (5.9/100 meccs) CLV +4.06% (±2.04), medián +6.10%, pozitív 100%, 30 perc múlva is megvolt 100%
+   botido   3%+:    2 tipp (5.9/100 meccs) CLV +4.06% (±2.04), medián +6.10%, pozitív 100%, 30 perc múlva is megvolt 100%
+   botido   5%+: 1 tipp
+   orankent 2%+:   15 tipp (44.1/100 meccs) CLV +5.86% (±0.83), medián +6.10%, pozitív 100%, 30 perc múlva is megvolt 67%
+   orankent 3%+:   11 tipp (32.4/100 meccs) CLV +7.05% (±0.88), medián +7.14%, pozitív 100%, 30 perc múlva is megvolt 64%
+   orankent 5%+:    8 tipp (23.5/100 meccs) CLV +8.28% (±0.75), medián +8.82%, pozitív 100%, 30 perc múlva is megvolt 88%
+     ebből győztes: 0 tipp
+     ebből összpont:    2 tipp (5.9/100 meccs) CLV +4.06% (±2.04), medián +6.10%, pozitív 100%, 30 perc múlva is megvolt 100%
+     ebből hendikep: 0 tipp
+ bet365 ligák (tipp, meccs, átlag CLV%): [('Mexico Liga Mexicana del Pacifico', 2, 36, 4.1)]
+
+== valorant: 26 meccs, Pinnacle-piac van: 23
+ sportaza: 23 közös meccs, medián árrés a győztes-piacon: 9.2%
+   botido   2%+: 1 tipp
+   botido   3%+: 1 tipp
+   botido   5%+: 1 tipp
+   orankent 2%+:    4 tipp (17.4/100 meccs) CLV -2.52% (±3.71), medián -3.17%, pozitív 25%, 30 perc múlva is megvolt 100%
+   orankent 3%+:    4 tipp (17.4/100 meccs) CLV +0.48% (±4.22), medián +7.03%, pozitív 50%, 30 perc múlva is megvolt 100%
+   orankent 5%+: 1 tipp
      ebből győztes: 1 tipp
      ebből összpont: 0 tipp
      ebből hendikep: 0 tipp
