@@ -8,6 +8,10 @@ import os
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
+from datetime import timezone
+
+import bot
 
 PINN = "https://pinnodds.com/kit/v1/"
 MOVI = "https://moviodds.com/"
@@ -50,18 +54,49 @@ def call(url, header, key):
         return type(e).__name__, None
 
 
+def norm(s):
+    return bot.norm(s or "")
+
+
 def main():
-    for name, (header, tests) in TESTS.items():
-        key = os.environ.get(name, "").strip()
-        print(f"== {name}: {'megvan' if key else 'HIÁNYZIK'}")
-        if not key:
-            continue
-        for label, url in tests:
-            code, d = call(url, header, key)
-            print(f"  {label}: {code}")
-            if d is not None:
-                print("   ", json.dumps(shape(d), ensure_ascii=False)[:2500])
-            time.sleep(3)
+    """Szerkezeti próba: piacnevek és párosíthatóság. Oddsokat csak 2 mintameccsről ír ki."""
+    pk, mk = os.environ["PINNODDS_KEY"].strip(), os.environ["MOVIODDS_KEY"].strip()
+    for sport, sid in (("volleyball", 14), ("handball", 15), ("basketball", 3), ("ice_hockey", 4)):
+        _, p = call(PINN + f"markets?sport_id={sid}&event_type=prematch", "x-portal-apikey", pk)
+        _, m = call(MOVI + f"odds?sport={sport}", "X-API-Key", mk)
+        pe, me = p["events"], [x for x in m["matches"] if not x.get("in_play")]
+        print(f"== {sport}: Pinnacle {len(pe)}, bet365 {len(m['matches'])}, ebből kezdés előtt {len(me)}, oddsszal",
+              sum(bool(x.get("quotes")) for x in me))
+        c = Counter((q.get("group_id"), q.get("group_name"), q.get("side"), q.get("phase"), "vonal" if q.get("line") else "-",
+                     "hcp" if q.get("handicap") else "-") for x in me for q in x.get("quotes", []))
+        for k, n in c.most_common(25):
+            print("   ", n, k)
+        print("  friss (mp):", sorted(x.get("polled_age_s") or -1 for x in me)[::max(1, len(me) // 6)])
+        print("  liga P:", Counter(x["league_name"] for x in pe).most_common(12))
+        print("  liga B:", Counter(x["league"] for x in me).most_common(12))
+        print("  parent:", sum(bool(x.get("parent_id")) for x in pe), "period kulcsok:",
+              Counter(k for x in pe for k in x["periods"]))
+        pairs = 0
+        for a in pe:
+            t = bot.parse_iso(a["starts"])
+            cand = [b for b in me if b.get("kickoff_utc") and bot.parse_iso(b["kickoff_utc"])
+                    and abs((bot.parse_iso(b["kickoff_utc"]).replace(tzinfo=timezone.utc) - t.replace(tzinfo=timezone.utc)).total_seconds()) <= 1800]
+            r = [b for b in cand if bot.pf_same(a["home"], b["home"]) and bot.pf_same(a["away"], b["away"])]
+            if len(r) == 1:
+                pairs += 1
+                if pairs <= 1:
+                    print("  PÁR:", a["home"], "-", a["away"], a["starts"], "|", r[0]["home"], "-", r[0]["away"], r[0]["kickoff_utc"])
+                    n0 = a["periods"].get("num_0", {})
+                    print("    P:", json.dumps({k: n0.get(k) for k in ("status", "description", "money_line", "spreads", "totals")})[:900])
+                    print("    B:", [(q["group_name"], q["label"], q.get("side"), q.get("line"), q.get("handicap"), q["odds_dec"], q.get("suspended"), q["ts"]) for q in r[0]["quotes"]][:16])
+            elif pairs < 200 and cand:
+                print("  nincs pár:", a["league_name"], a["home"], "-", a["away"], "|", [b["home"] + " - " + b["away"] for b in cand][:3]) if sid != 3 or a["event_id"] % 9 == 0 else None
+        print("  párosítva:", pairs, "/", len(pe))
+        _, r = call(MOVI + f"results?sport={sport}", "X-API-Key", mk)
+        rr = r["results"]
+        print("  eredmények:", len(rr), Counter(x["status"] for x in rr), min(x["finished_at"] for x in rr), max(x["finished_at"] for x in rr))
+        print("   minta:", [(x["league"], x["final_score"], x["periods"], x["finished_at"]) for x in rr[:2] + rr[-1:]])
+        time.sleep(3)
 
 
 if __name__ == "__main__":
