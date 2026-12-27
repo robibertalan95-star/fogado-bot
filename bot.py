@@ -87,7 +87,7 @@ HIST_MIN_BETS = 40        # foci: ennyi múltbeli fogadás kell a döntéshez
 LIVE_MIN_BETS = 30        # élő: ennyi mért (próba)fogadás kell a döntéshez
 LOOKAHEAD_HOURS = 48      # ennyi órán belül kezdődő eseményekre fogad
 VALUE_HOURS = 36          # értéklista: ennyi órán belül kezdődő események
-VALUE_MAX_ROWS = 250      # értéklista: legfeljebb ennyi sor
+VALUE_MAX_ROWS = 500      # értéklista: legfeljebb ennyi sor
 STALE_MINUTES = 90        # ennél régebbi oddsokat nem vesz figyelembe
 RUNS_PER_DAY = 3          # a run.yml szerint
 DEFAULT_BUDGET = 6        # kredit futásonként, ha még nem tudjuk a keretet
@@ -288,6 +288,7 @@ NV_PINN_DAILY = 90        # napi plafon (a keret 100)
 NV_MOVI_MONTHLY = 4500    # havi plafon (a keret 5000)
 NV_MAX_AGE = 900          # ennél régebben (mp) ellenőrzött bet365-árat nem használ
 NV_MAX_DIFF = 0.10        # ha a két iroda esélye ennél jobban eltér, valószínűleg rossz a párosítás: kihagyja
+NV_VALUE_ROWS = 80        # értéklista: sportonként legfeljebb ennyi (a leghamarabb kezdődő) sor
 NV_RESULT_BYTES = 12_000_000   # az eredménylistából (legfrissebb elöl) legfeljebb ennyit olvas be
 # sport: PinnOdds-szám, MoviOdds-név, magyar név, piacok, felkerüljön-e az értéklistára.
 # Csak olyan piac, amely mindkét helyen ugyanazt jelenti: a röplabda-összpont a Pinnacle-nél szett, a bet365-nél pont;
@@ -2351,6 +2352,8 @@ def run_pinnmovi(state, now):
         events, n = nv_events(pinn.get("events") or [], movi.get("matches") or [], kind, now)
         mks = [mk for mk in cfg["mks"] if state["markets"][f"{sport}|{mk}"]["status"] != "KIZÁRVA"]
         process_events(state, sport, events, now, cands, mks)
+        mine = sorted((v for v in state["_value"] if v["sport"] == sport), key=lambda v: v["commence"])[:NV_VALUE_ROWS]
+        state["_value"] = [v for v in state["_value"] if v["sport"] != sport] + mine
         fetched.append(sport)
         seen, paired = seen + len(events), paired + n
     state.pop("_seen", None)

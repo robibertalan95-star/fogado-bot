@@ -30,7 +30,7 @@ def main():
             "from": frm.strftime("%Y-%m-%dT%H:%M:%SZ"), "to": (now - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ")})
         st2, text = api.get("movi", "results", max_bytes=bot.NV_RESULT_BYTES, sport=cfg["movi"])
         res = bot.nv_parse_results(text or "")
-        evs, got, close = (d or {}).get("events") or [], Counter(), 0
+        evs, got, close, exp, won = (d or {}).get("events") or [], Counter(), 0, 0.0, 0
         for e in evs:
             x = {"mk": "h2h", "pick": e["home"], "point": None, "home": e["home"], "away": e["away"], "commence": e["starts"],
                  "league": e.get("league_name")}
@@ -38,8 +38,10 @@ def main():
             r, _ = bot.nv_result(x, res, kind)
             close += bool(p)
             got[r] += 1
+            if p and r in ("win", "loss"):
+                exp, won = exp + max(p, 1 - p), won + ((p >= 0.5) == (r == "win"))
         print(f"{kind}: {st}/{st2}, záró meccs {len(evs)}, győztes-záróval {close}, eredmény {len(res)} beolvasva"
-              f" ({res[-1].get('finished_at') if res else '-'}-ig vissza), párosítva: {dict(got)}")
+              f" ({res[-1].get('finished_at') if res else '-'}-ig vissza), párosítva: {dict(got)}; esélyes nyert: {won}, várható: {exp:.1f}")
 
 
 if __name__ == "__main__":
