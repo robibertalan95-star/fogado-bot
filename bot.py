@@ -34,8 +34,8 @@ BIZTONSÁG (szándékosan szigorúbb, mint az 5. változat):
   - a hendikep/gólszám tipp csak PONTOSAN ugyanarra a vonalra érvényes
 
 MÁSODIK FORRÁS (OddsPapi, ingyenes, havi 250 hívás): más bajnokságok és sportok
-(magyar NB I, kisebb európai focibajnokságok, BL, NCAA-kosár, AHL- és európai
-jégkorong, röplabda), Pinnacle + bet365 oddsokkal. A záró Pinnacle-oddsot a meccs után
+(röplabda, kézilabda, kosárlabda elöl; jégkorong, kisebb focibajnokságok), Pinnacle +
+bet365 + Altenar oddsokkal (a Vegas.hu szolgáltatója az Altenar). A záró Pinnacle-oddsot a meccs után
 ingyen lekéri (historical-odds), így minden tipp CLV-je pontosan mérhető.
 A havi keretet magától osztja be (OP_MONTHLY), sosem lépi túl.
 
@@ -95,6 +95,9 @@ CUR_SEASONS = ["2526", "2627"]    # foci: ezekből zár le (eredmények)
 MARKETS_SOCCER = ["h2h", "totals"]
 MARKETS_OTHER = ["h2h"]
 MARKETS_TENNIS = ["h2h"]
+MARKETS_OP = {            # OddsPapi: ezeknél az összpont/hendikep piac is jó volt a mérésben (2026-12-27)
+    "volleyball": ["h2h", "spreads"], "handball": ["h2h", "totals", "spreads"],
+    "basketball": ["h2h", "totals", "spreads"]}
 REFETCH_HOURS = 6         # egy ligát ennyi órán belül nem kér le újra (kivéve, ha hamarosan meccs van)
 SOON_HOURS = 8            # ennyi órán belül kezdődő meccsnél mindig frissít (záró odds méréshez)
 MK_NAMES = {"h2h": "1X2", "totals": "Gólszám", "spreads": "Hendikep"}
@@ -143,6 +146,8 @@ SHADOW = [
     {"id": "kis_elony", "name": "Kisebb előny (2%-tól)", "min_edge": 0.02},
     {"id": "nagy_elony", "name": "Nagyobb előny (5%-tól)", "min_edge": 0.05},
     {"id": "over25", "name": "Csak 2,5 gól felett", "mks": ["totals"], "side": "Over", "point": 2.5},
+    {"id": "terem", "name": "Csak röplabda, kézilabda, kosár", "kinds": ["volleyball", "handball", "basketball"]},
+    {"id": "altenar", "name": "Csak Vegas.hu-szerű oddsok (Altenar)", "book": "sportaza"},
 ]
 SHADOW_MIN_N = 10         # ennyi mért tipp alatt az összefoglaló nem nevez meg "legjobbat"
 SHADOW_MAX_OPEN = 400     # biztonsági plafon a nyitott árnyéktippekre (data.json mérete)
@@ -189,20 +194,41 @@ RETRO = [
 OP_MONTHLY = 250          # havi hívás-keret
 OP_RESERVE = 10           # ennyit mindig félretesz (biztonsági tartalék)
 OP_START_USED = {"2026-12": 45}   # ebben a hónapban a felderítő futások már ennyit elhasználtak
+OP_EXTRA_USED = {"2026-12": 46}   # a felderítő mérések ennyi hívást használtak a bot számlálóján felül
 OP_SOFT_BOOK = "bet365"   # ehhez az irodához hasonlít (a TippmixPro oddsait nem látjuk)
+OP_ALT_BOOK = "sportaza"  # Altenar-oddsú iroda: a Vegas.hu szolgáltatója is az Altenar (az egyezés nincs ellenőrizve)
+OP_ALT_NAME = "Altenar (Vegas.hu-szerű)"
+OP_ODDS_CALLS = 3         # délben és este ennyi hívást félretesz az új oddsokra; reggel az eredmények az elsők
 OP_REFETCH_HOURS = 8      # egy csoportot ennyi órán belül nem kér le újra
 OP_EMPTY_HOURS = 72       # ha egy csoportban nincs meccs (pl. téli szünet), ennyi ideig pihen
 OP_CLOSE_PER_RUN = 25     # záró odds lekérése (ingyenes, de lassú: 3 mp/hívás) futásonként
+# "w": fontosság. A 2026-12-27-i mérés (kb. 1700 lezárt meccs, 11 sportág) szerint a röplabda, a kosár és a
+# kézilabda adta a legtöbb és legjobb tippet, ezért ezek kerülnek sorra gyakrabban. "alt": Altenar-odds is kell.
 OP_GROUPS = [             # egy hívás = egy iroda x max. 5 bajnokság
-    {"id": "kosar", "kind": "basketball", "t": {
-        648: "NCAA (egyetemi kosár)", 21384: "NCAA női (kosár)", 1189: "Francia LNB Elite 2 (kosár)",
-        48539: "Francia Nationale 1 (kosár)", 1680: "Argentin LNB (kosár)"}},
+    {"id": "roplabda", "kind": "volleyball", "w": 3, "alt": True, "t": {
+        833: "Francia Ligue A (röplabda)", 501: "Német Bundesliga (röplabda)", 831: "Lengyel PlusLiga (röplabda)",
+        44099: "Japán SV League (röplabda)", 517: "Olasz SuperLega (röplabda)"}},
+    {"id": "roplabda_n", "kind": "volleyball", "w": 3, "alt": True, "t": {
+        1468: "Brazil női Superliga (röplabda)", 44101: "Japán női SV League (röplabda)",
+        567: "Olasz női A1 (röplabda)", 1173: "Lengyel női liga (röplabda)", 1175: "Francia női Ligue A (röplabda)"}},
+    {"id": "roplabda_2", "kind": "volleyball", "w": 3, "alt": True, "t": {
+        1444: "Olasz A2 (röplabda)", 1446: "Olasz női A2 (röplabda)", 24464: "Francia Ligue B (röplabda)",
+        39659: "Lengyel 1. Liga (röplabda)", 586: "Bajnokok Ligája (röplabda)"}},
+    {"id": "kezi", "kind": "handball", "w": 2, "alt": True, "t": {
+        157: "Dán Herreligaen (kézilabda)", 149: "Német Bundesliga (kézilabda)", 921: "Német 2. HBL (kézilabda)",
+        161: "Svéd Handbollsligan (kézilabda)", 19710: "Francia Proligue (kézilabda)"}},
+    {"id": "kezi_2", "kind": "handball", "w": 2, "alt": True, "t": {
+        816: "Magyar NB I (kézilabda)", 85: "Osztrák HLA (kézilabda)", 248: "Spanyol Asobal (kézilabda)",
+        1404: "Portugál 1. Divisao (kézilabda)", 221: "Norvég Eliteserien (kézilabda)"}},
+    {"id": "kosar", "kind": "basketball", "w": 2, "alt": True, "t": {
+        648: "NCAA (egyetemi kosár)", 1562: "Brazil NBB (kosár)", 48014: "Német Pro B (kosár)",
+        1502: "Japán B League (kosár)", 227: "Német BBL (kosár)"}},
+    {"id": "kosar_2", "kind": "basketball", "w": 1, "alt": True, "t": {
+        21384: "NCAA női (kosár)", 1189: "Francia LNB Elite 2 (kosár)", 48539: "Francia Nationale 1 (kosár)",
+        1680: "Argentin LNB (kosár)", 263: "Lengyel PLK (kosár)"}},
     {"id": "hoki", "kind": "icehockey", "t": {
         844: "AHL (jégkorong)", 128: "Svájci National League (jégkorong)", 267: "Német DEL2 (jégkorong)",
         14361: "WHL (jégkorong)", 30398: "QMJHL (jégkorong)"}},
-    {"id": "roplabda", "kind": "volleyball", "t": {
-        833: "Francia Ligue A (röplabda)", 501: "Német Bundesliga (röplabda)", 831: "Lengyel PlusLiga (röplabda)",
-        44099: "Japán SV League (röplabda)", 1468: "Brazil női Superliga (röplabda)"}},
     {"id": "foci_a", "kind": "soccer", "t": {
         187: "Magyar NB I", 45: "Osztrák Bundesliga", 39: "Dán Superliga",
         172: "Cseh 1. liga", 170: "Horvát HNL"}},
@@ -213,16 +239,33 @@ OP_GROUPS = [             # egy hívás = egy iroda x max. 5 bajnokság
         7: "Bajnokok Ligája", 173: "Angol National League", 136: "Ausztrál A-League",
         98: "Török 1. Lig", 200: "Északír Premiership"}},
 ]
-OP_SPORT_ID = {"soccer": 10, "basketball": 11, "tennis": 12, "icehockey": 15, "volleyball": 23}
-# OddsPapi piac-azonosítók: piac -> (marketId, [kimenet-azonosítók]); 1X2: hazai, döntetlen, vendég
+OP_SPORT_ID = {"soccer": 10, "basketball": 11, "tennis": 12, "icehockey": 15, "handball": 22, "volleyball": 23}
+
+
+
+def _op_lines(fmt, first, lo, hi, step):
+    """Fél vonalak azonosítói: az OddsPapi vonalanként egyenletesen (step) növeli a sorszámot."""
+    out = {}
+    for i in range(int(hi - lo) + 1):
+        mid = int(fmt.format(first + i * step))
+        out[lo + i] = (mid, [mid, mid + 1])
+    return out
+
+
+# OddsPapi piac-azonosítók: piac -> (marketId, [kimenet-azonosítók]); 1X2: hazai, döntetlen, vendég.
+# Hendikepnél a vonal a hazai csapaté. (A /markets lista alapján ellenőrizve, 2026-12-27.)
 OP_MK = {
     "soccer": {"h2h": (101, [101, 102, 103]),
                "totals": {0.5: (106, [106, 107]), 1.5: (108, [108, 109]), 2.5: (1010, [1010, 1011]),
                           3.5: (1012, [1012, 1013]), 4.5: (1014, [1014, 1015])}},
-    "basketball": {"h2h": (111, [111, 112])},   # győztes, hosszabbítással
+    "basketball": {"h2h": (111, [111, 112]),    # minden piac hosszabbítással
+                   "totals": _op_lines("11{}", 6, 100.5, 249.5, 2), "spreads": _op_lines("11{}", 358, -24.5, 24.5, 4)},
+    "handball": {"h2h": (223, [223, 224, 225]),   # rendes játékidő
+                 "totals": _op_lines("22{}", 8, 30.5, 89.5, 4), "spreads": _op_lines("22{}", 248, -14.5, 14.5, 4)},
     "icehockey": {"h2h": (151, [151, 152])},    # győztes, hosszabbítással és büntetőkkel
     "tennis": {"h2h": (121, [121, 122])},
-    "volleyball": {"h2h": (231, [231, 232])},   # győztes (a meccs)
+    "volleyball": {"h2h": (231, [231, 232]),    # győztes (a meccs); hendikep: szettekben
+                   "spreads": _op_lines("23{}", 19, -2.5, 2.5, 4)},
 }
 # HARMADIK FORRÁS: PinnFeed (ingyenes: napi 1000 hívás, 1 sport, 30 mp késés). Kulcs: PINNFEED_KEY titok.
 PF_API = "https://pinnfeed.io"
@@ -352,11 +395,13 @@ def markets_for(sport):
         return MARKETS_SOCCER
     if sport.startswith("tennis_"):
         return MARKETS_TENNIS
+    if is_op(sport):
+        return MARKETS_OP.get(op_kind(sport), MARKETS_OTHER)
     return MARKETS_OTHER
 
 
 def mk_name(sport, mk):
-    if mk == "totals" and not (is_soccer(sport) or sport.startswith("icehockey")):
+    if mk == "totals" and not (is_soccer(sport) or sport.startswith(("icehockey", "handball"))):
         return "Pontszám"
     return MK_NAMES.get(mk, mk)
 
@@ -430,13 +475,13 @@ def tip_label(sport, mk, side, point, home, away):
         if side == away:
             return f"2 – {side}"
         return side
-    unit = "gól" if (is_soccer(sport) or sport.startswith("icehockey")) else "pont"
+    unit = "gól" if (is_soccer(sport) or sport.startswith(("icehockey", "handball"))) else "pont"
     if mk == "totals":
         word = "Több" if side == "Over" else "Kevesebb"
         return f"{word} mint {point:g} {unit} (összesen)"
     if mk == "spreads":
         if not is_soccer(sport):
-            return f"{side} {point:+g} hendikeppel"
+            return f"{side} {point:+g} {'szett-' if sport.startswith('volleyball') else ''}hendikeppel"
         if abs(point) < 1e-9:
             return f"{side} – döntetlennél a tét visszajár (hendikep 0)"
         if abs(point + 0.5) < 1e-9:
@@ -761,6 +806,18 @@ def record_clv(state, bet, p_close):
             m["real_n"] += 1
 
 
+def main_lines(sport, fp, info):
+    """Az értéklistára: a sok vonalas (OddsPapi) teremsportoknál piaconként csak a fő (legkiegyenlítettebb) vonal."""
+    if not is_op(sport) or op_kind(sport) not in MARKETS_OP:
+        return fp
+    main = {}
+    for k, p in fp.items():
+        mk, _, point = info[k]
+        if mk != "h2h" and (mk not in main or abs(p - 0.5) < main[mk][0]):
+            main[mk] = (abs(p - 0.5), abs(point))
+    return {k: p for k, p in fp.items() if info[k][0] == "h2h" or abs(info[k][2]) == main[info[k][0]][1]}
+
+
 def process_events(state, sport, events, now, cands, mks):
     by_id = {b["event"]: b for b in state["open_bets"] if b["sport"] == sport}
     hist = state.setdefault("close_hist", {})
@@ -787,7 +844,7 @@ def process_events(state, sport, events, now, cands, mks):
                     hh["hours_before"] = hours
         # értéklista: minimum odds a TippmixPro / Vegas.hu összevetéshez
         if now < kick < now + timedelta(hours=VALUE_HOURS):
-            for k, p in fp.items():
+            for k, p in main_lines(sport, fp, info).items():
                 need = (1 + MIN_EDGE) / p
                 if not (MIN_ODDS <= need <= MAX_ODDS):
                     continue
@@ -855,11 +912,17 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
     for st in SHADOW:
         if st["id"] in mine or len(sh["open"]) >= SHADOW_MAX_OPEN:
             continue
+        if st.get("kinds") and sport.split("_", 1)[0] not in st["kinds"]:
+            continue
+        offers = best
+        if st.get("book"):   # csak ennek az egy irodának az oddsai
+            only = [b for b in ev.get("bookmakers", []) if b.get("key") in ("pinnacle", st["book"])]
+            offers = (event_offer(dict(ev, bookmakers=only), now) or ({}, {}, {}))[2]
         lo, hi = st.get("min_odds", MIN_ODDS), st.get("max_odds", MAX_ODDS)
         e_lo, e_hi = st.get("min_edge", MIN_EDGE), st.get("max_edge", MAX_EDGE)
         pick = None
         for k, p in fp.items():
-            if k not in best:
+            if k not in offers:
                 continue
             mk, side, point = info[k]
             if st.get("mks") and mk not in st["mks"]:
@@ -870,7 +933,7 @@ def shadow_event(state, sport, ev, kick, now, fp, info, best):
                 continue
             if st.get("point") is not None and (point is None or abs(float(point) - st["point"]) > 1e-9):
                 continue
-            price = best[k][0]
+            price = offers[k][0]
             if not (lo <= price <= hi):
                 continue
             edge = price * p - 1
@@ -1125,7 +1188,7 @@ def wallet_op_results(state, opi, now, done):
                 and (l["event"], l["pick"], l["point"]) not in done:
             due.setdefault((l["commence"], l["event"], l["mk"], l["pick"], l["point"]), []).append(l)
     for _, legs in sorted(due.items(), key=lambda x: x[0][:2])[:WALLET_OP_CALLS]:
-        if opi.left() < 1:
+        if opi.left() <= op_keep(now):
             break
         res, _ = op_result(opi, legs[0])
         for l in legs:
@@ -1357,8 +1420,13 @@ def op_budget(op, now):
         op.pop("no_settle", None)
     days = calendar.monthrange(now.year, now.month)[1]
     runs_left = max(1, (days - now.day + 1) * RUNS_PER_DAY)
-    rem = OP_MONTHLY - OP_RESERVE - op["used"]
+    rem = OP_MONTHLY - OP_RESERVE - op["used"] - OP_EXTRA_USED.get(month, 0)
     return max(0, math.ceil(rem / runs_left)) if rem > 0 else 0
+
+
+def op_keep(now):
+    """Ennyi hívásnak kell maradnia az új oddsokra, amikor eredményt kérne le (1 hívás/tipp)."""
+    return 0 if now.hour < 12 else OP_ODDS_CALLS
 
 
 def op_dig(d, key, wrap):
@@ -1376,14 +1444,19 @@ def op_ids(kind, mk, point):
     cfg = OP_MK.get(kind, {})
     if mk == "h2h":
         return cfg.get("h2h")
-    if mk == "totals" and point is not None:
-        return cfg.get("totals", {}).get(float(point))
+    if mk in ("totals", "spreads") and point is not None:
+        return cfg.get(mk, {}).get(float(point))
     return None
+
+
+def op_home_point(mk, pick, point, away):
+    """Hendikepnél az OddsPapi a hazai csapat vonalát tárolja: vendég -1.5 = hazai +1.5."""
+    return -point if mk == "spreads" and pick == away and point is not None else point
 
 
 def op_oid(kind, mk, pick, point, home, away):
     """A tipp kimenetének OddsPapi-azonosítója."""
-    ids = op_ids(kind, mk, point)
+    ids = op_ids(kind, mk, op_home_point(mk, pick, point, away))
     if not ids:
         return None, None
     mid, oids = ids
@@ -1401,14 +1474,17 @@ def op_oid(kind, mk, pick, point, home, away):
 def op_names(kind, mk, home, away, point):
     if mk == "totals":
         return ["Over", "Under"]
+    if mk == "spreads":
+        return [home, away]
     return [home, "Draw", away] if len(OP_MK[kind]["h2h"][1]) == 3 else [home, away]
 
 
 def op_book_markets(mks, kind, home, away):
     """Egy iroda OddsPapi-piacai a The Odds API formájában (h2h, totals)."""
-    out, tot = [], []
+    out, lines = [], {"totals": [], "spreads": []}
     for mk, entries in (("h2h", [(None, OP_MK[kind]["h2h"])]),
-                        ("totals", list(OP_MK[kind].get("totals", {}).items()))):
+                        ("totals", list(OP_MK[kind].get("totals", {}).items())),
+                        ("spreads", list(OP_MK[kind].get("spreads", {}).items()))):
         for point, (mid, oids) in entries:
             m = op_dig(mks, mid, "markets")
             if not isinstance(m, dict) or m.get("active") is False:
@@ -1427,13 +1503,12 @@ def op_book_markets(mks, kind, home, away):
             if mk == "h2h":
                 out.append({"key": "h2h", "outcomes": outs})
             else:
-                tot += [dict(o, point=point) for o in outs]
-    if tot:
-        out.append({"key": "totals", "outcomes": tot})
+                lines[mk] += [dict(o, point=-point if mk == "spreads" and i else point) for i, o in enumerate(outs)]
+    out += [{"key": mk, "outcomes": outs} for mk, outs in lines.items() if outs]
     return out
 
 
-def op_event(fx, kind, pin, soft, names, now):
+def op_event(fx, kind, pin, soft, names, now, alt=None):
     """Egy OddsPapi-meccs a The Odds API eseményformájában, hogy a bot többi része változatlan maradjon."""
     home = names.get(str(fx.get("participant1Id")))
     away = names.get(str(fx.get("participant2Id")))
@@ -1442,7 +1517,8 @@ def op_event(fx, kind, pin, soft, names, now):
     ev = {"id": f"op_{fx.get('fixtureId')}", "commence_time": fx.get("startTime", ""),
           "home_team": home, "away_team": away, "bookmakers": []}
     stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    for slug, title, src in (("pinnacle", "Pinnacle", pin), (OP_SOFT_BOOK, "bet365", soft)):
+    for slug, title, src in (("pinnacle", "Pinnacle", pin), (OP_SOFT_BOOK, "bet365", soft),
+                             (OP_ALT_BOOK, OP_ALT_NAME, alt)):
         b = ((src or {}).get("bookmakerOdds") or {}).get(slug)
         if not b or b.get("suspended") is True or b.get("bookmakerIsActive") is False:
             continue
@@ -1481,7 +1557,7 @@ def op_close_probs(hist, fid, kind, mk, point, start):
 
 
 def op_pick_prob(hist, fid, kind, mk, pick, point, home, away, start):
-    probs = op_close_probs(hist, fid, kind, mk, point, start)
+    probs = op_close_probs(hist, fid, kind, mk, op_home_point(mk, pick, point, away), start)
     if not probs:
         return None
     names = op_names(kind, mk, home, away, point)
@@ -1559,7 +1635,7 @@ def op_settle(state, opi, now):
     due.sort(key=lambda b: (not b.get("tip_sent"), b["paper"], b["commence"]))
     settled = set()
     for b in due:
-        if opi.left() < 1:
+        if opi.left() <= op_keep(now):   # az új oddsokra is maradjon; a CLV így is ingyen megvan
             break
         res, st = op_result(opi, b)
         if st in (401, 402, 403):
@@ -1597,7 +1673,9 @@ def run_oddspapi(state, now):
     groups = [g for g in OP_GROUPS
               if not (parse_iso(empty.get(g["id"], "")) and parse_iso(empty[g["id"]]) > now)
               and not (parse_iso(last.get(g["id"], "")) and now - parse_iso(last[g["id"]]) < timedelta(hours=OP_REFETCH_HOURS))]
-    groups.sort(key=lambda g: last.get(g["id"], ""))
+    # a fontosabb sportágak hamarabb kerülnek sorra: az utolsó lekérés óta eltelt idő x fontosság
+    never = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    groups.sort(key=lambda g: -(now - (parse_iso(last.get(g["id"], "")) or never)).total_seconds() * g.get("w", 1))
     cands, fetched, seen = [], [], 0
     state["_value"] = []
     for g in groups[:2]:
@@ -1627,9 +1705,14 @@ def run_oddspapi(state, now):
                 for pid in need:
                     if pa.get(pid):
                         names[pid] = str(pa[pid])
+        alt = {}
+        if g.get("alt") and opi.left() >= 1:
+            st4, al = opi.get("/odds-by-tournaments", tournamentIds=tids, bookmaker=OP_ALT_BOOK)
+            alt = {fx.get("fixtureId"): fx for fx in al} if st4 == 200 and isinstance(al, list) else {}
         by_t = {}
         for fx in pin:
-            ev = op_event(fx, g["kind"], fx, soft.get(fx.get("fixtureId")), names, now)
+            fid = fx.get("fixtureId")
+            ev = op_event(fx, g["kind"], fx, soft.get(fid), names, now, alt.get(fid))
             if ev:
                 by_t.setdefault(fx.get("tournamentId"), []).append(ev)
         for tid, evs in by_t.items():
@@ -1651,7 +1734,7 @@ def run_oddspapi(state, now):
     if len(names) > 4000:
         op["names"] = dict(list(names.items())[-3000:])
     state["notes"].append(f"OddsPapi: {seen} meccs megnézve, {closed} záró odds lekérve, {settled} tipp lezárva; "
-                          f"keret: {op['used']}/{OP_MONTHLY} hívás ebben a hónapban.")
+                          f"keret: {op['used'] + OP_EXTRA_USED.get(op['month'], 0)}/{OP_MONTHLY} hívás ebben a hónapban.")
 
 
 # ---------- PinnFeed (harmadik forrás: Pinnacle-árak focira és teniszre) ----------

@@ -1,37 +1,37 @@
 """
-Felderítő, 12. kör: piac- és bajnokság-azonosítók a röplabda, kézilabda és kosárlabda bővítéséhez.
-Csak a futási naplóba ír (a felderites.txt-t nem módosítja). 4 hívás a havi keretből.
+Felderítő, 13. kör: a röplabda-, kézilabda- és kosárbővítés próbája valódi adaton. Üres állapottal futtatja a bot
+OddsPapi-részét, semmit nem ment és nem küld; csak a futási naplóba ír. Legfeljebb 8 hívás a havi keretből.
 """
-import json
-import os
+from datetime import datetime, timezone
 
 import bot
 
 
 def main():
-    opi = bot.OpApi(os.environ.get("ODDSPAPI_KEY", "").strip(), {}, 4)
-    st, mk = opi.get("/markets")
-    if st != 200:
-        return print("markets", st, str(mk)[:200])
-    for sid in (23, 22, 11):
-        for m in mk:
-            if m.get("sportId") != sid or m.get("playerProp") or m.get("period") not in ("fulltime", "result") \
-                    or m.get("marketType") not in ("moneyline", "1x2", "totals", "spreads"):
-                continue
-            h = float(m.get("handicap") or 0)
-            if m["marketType"] in ("totals", "spreads") and not bot.half(h):
-                continue
-            print("MK", json.dumps([sid, m["marketType"], m["period"], h, m["marketId"],
-                                    [[o["outcomeId"], o["outcomeName"]] for o in m["outcomes"]], m["marketName"]]))
-    for sid in (23, 22, 11):
-        st, ts = opi.get("/tournaments", sportId=sid)
-        if st != 200:
-            print("tournaments", sid, st, str(ts)[:200])
-            continue
-        busy = [t for t in ts if (t.get("futureFixtures") or 0) + (t.get("upcomingFixtures") or 0) > 0]
-        for t in sorted(busy, key=lambda t: -(t.get("futureFixtures") or 0) - (t.get("upcomingFixtures") or 0))[:70]:
-            print("TR", json.dumps([sid, t.get("tournamentId"), t.get("categoryName"), t.get("tournamentName"),
-                                    t.get("upcomingFixtures"), t.get("futureFixtures")], ensure_ascii=False))
+    now = datetime.now(timezone.utc)
+    state = bot.fresh_state()
+    bot.wallets_init(state, now)
+    bot.OP_GROUPS[:] = [g for g in bot.OP_GROUPS if g["id"] in ("kosar", "roplabda_n")]
+    bot.op_budget = lambda op, now: op.setdefault("month", now.strftime("%Y-%m")) and 8
+    seen = []
+    orig = bot.op_event
+
+    def spy(*a):
+        ev = orig(*a)
+        if ev:
+            seen.append(ev)
+        return ev
+    bot.op_event = spy
+    bot.run_oddspapi(state, now)
+    print("NOTE", state["notes"])
+    for ev in seen[:6]:
+        print("EV", ev["home_team"], "-", ev["away_team"], ev["commence_time"])
+        for b in ev["bookmakers"]:
+            print("  ", b["title"], {m["key"]: [(o["name"][:12], o.get("point"), o["price"]) for o in m["outcomes"]][:8]
+                                     for m in b["markets"]})
+    print("BETS", [(b["market"], b["home"], b["away"], b["tip"], b["odds"], b["book"], b["edge"]) for b in state["open_bets"]])
+    print("ARNYEK", [(t["sid"], t["home"], t["pick"], t["point"], t["odds"]) for t in state["shadow"]["open"]])
+    print("ERTEKLISTA", len(state["value_list"]), state["value_list"][:3])
 
 
 if __name__ == "__main__":
