@@ -1,9 +1,87 @@
-OddsPapi felderítés, 8. kör 2026-12-26 23:29 UTC
-fixtures soccer 404 {"error":{"message":"No fixtures found for the specified criteria.","code":"FIXTURE_NOT_FOUND","details":"Please check your filters and try again."}}
-fixtures soccer 404 {"error":{"message":"No fixtures found for the specified criteria.","code":"FIXTURE_NOT_FOUND","details":"Please check your filters and try again."}}
-fixtures basketball 404 {"error":{"message":"No fixtures found for the specified criteria.","code":"FIXTURE_NOT_FOUND","details":"Please check your filters and try again."}}
-fixtures icehockey 404 {"error":{"message":"No fixtures found for the specified criteria.","code":"FIXTURE_NOT_FOUND","details":"Please check your filters and try again."}}
-fixtures tennis 404 {"error":{"message":"No fixtures found for the specified criteria.","code":"FIXTURE_NOT_FOUND","details":"Please check your filters and try again."}}
-meccs: 0 jó, hibák: []
+OddsPapi felderítés, 8. kör 2026-12-26 23:32 UTC
+fixtures soccer 2026-12-05 4729 meccs, Pinnacle-azonosítóval: 3789
+fixtures icehockey 2026-12-11 1303 meccs, Pinnacle-azonosítóval: 977
+fixtures basketball 2026-12-11 3207 meccs, Pinnacle-azonosítóval: 1943
+meccs: 1219 jó, hibák: [('404', 80), ('429', 1)]
 
-Altenar, óránként, 3%+, bajnokságonként (tipp/meccs): []
+== mind: 1219 meccs
+ sportaza: 1038 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 11.8%
+   botido   előny>=1%:   14 tipp (1.3/100 meccs) CLV -0.81% (±5.52), medián +3.66%, pozitív 64%, 30 perc múlva is megvolt 57%
+   botido   előny>=2%:   12 tipp (1.2/100 meccs) CLV -1.43% (±6.45), medián +3.66%, pozitív 67%, 30 perc múlva is megvolt 67%
+   botido   előny>=3%:   10 tipp (1.0/100 meccs) CLV -1.36% (±7.79), medián +5.66%, pozitív 70%, 30 perc múlva is megvolt 70%
+   botido   előny>=5%:    3 tipp (0.3/100 meccs) CLV -25.30% (±20.03), medián -39.52%, pozitív 33%, 30 perc múlva is megvolt 67%
+   orankent előny>=1%:   46 tipp (4.4/100 meccs) CLV +0.15% (±2.94), medián +3.66%, pozitív 67%, 30 perc múlva is megvolt 37%
+   orankent előny>=2%:   33 tipp (3.2/100 meccs) CLV -0.56% (±3.46), medián +3.66%, pozitív 70%, 30 perc múlva is megvolt 36%
+   orankent előny>=3%:   26 tipp (2.5/100 meccs) CLV -1.34% (±4.28), medián +4.50%, pozitív 73%, 30 perc múlva is megvolt 38%
+   orankent előny>=5%:    8 tipp (0.8/100 meccs) CLV -15.13% (±11.93), medián +4.85%, pozitív 62%, 30 perc múlva is megvolt 25%
+ bet365: 1018 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 9.4%
+   botido   előny>=1%:  164 tipp (16.1/100 meccs) CLV +2.30% (±0.72), medián +3.22%, pozitív 65%, 30 perc múlva is megvolt 78%
+   botido   előny>=2%:  128 tipp (12.6/100 meccs) CLV +3.15% (±0.86), medián +4.41%, pozitív 70%, 30 perc múlva is megvolt 78%
+   botido   előny>=3%:   99 tipp (9.7/100 meccs) CLV +3.84% (±0.96), medián +4.91%, pozitív 76%, 30 perc múlva is megvolt 77%
+   botido   előny>=5%:   57 tipp (5.6/100 meccs) CLV +5.31% (±1.35), medián +6.44%, pozitív 77%, 30 perc múlva is megvolt 75%
+   orankent előny>=1%:  283 tipp (27.8/100 meccs) CLV +2.63% (±0.65), medián +3.02%, pozitív 69%, 30 perc múlva is megvolt 86%
+   orankent előny>=2%:  234 tipp (23.0/100 meccs) CLV +2.68% (±0.74), medián +3.59%, pozitív 68%, 30 perc múlva is megvolt 86%
+   orankent előny>=3%:  187 tipp (18.4/100 meccs) CLV +3.44% (±0.87), medián +4.24%, pozitív 74%, 30 perc múlva is megvolt 86%
+   orankent előny>=5%:  120 tipp (11.8/100 meccs) CLV +4.45% (±1.06), medián +5.38%, pozitív 76%, 30 perc múlva is megvolt 88%
+
+== soccer: 739 meccs
+ sportaza: 640 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 12.0%
+   botido   előny>=1%:    9 tipp (1.4/100 meccs) CLV +1.15% (±5.37), medián +5.66%, pozitív 67%, 30 perc múlva is megvolt 67%
+   botido   előny>=2%:    7 tipp (1.1/100 meccs) CLV +0.65% (±6.98), medián +5.66%, pozitív 71%, 30 perc múlva is megvolt 86%
+   botido   előny>=3%:    7 tipp (1.1/100 meccs) CLV +0.65% (±6.98), medián +5.66%, pozitív 71%, 30 perc múlva is megvolt 86%
+   botido   előny>=5%:    2 tipp (0.3/100 meccs) CLV -12.64% (±26.88), medián +14.24%, pozitív 50%, 30 perc múlva is megvolt 100%
+   orankent előny>=1%:   29 tipp (4.5/100 meccs) CLV +3.33% (±2.96), medián +3.66%, pozitív 69%, 30 perc múlva is megvolt 41%
+   orankent előny>=2%:   19 tipp (3.0/100 meccs) CLV +2.09% (±2.81), medián +4.50%, pozitív 74%, 30 perc múlva is megvolt 42%
+   orankent előny>=3%:   17 tipp (2.7/100 meccs) CLV +2.41% (±3.10), medián +4.50%, pozitív 76%, 30 perc múlva is megvolt 47%
+   orankent előny>=5%:    4 tipp (0.6/100 meccs) CLV -3.41% (±12.21), medián +7.15%, pozitív 75%, 30 perc múlva is megvolt 50%
+ bet365: 673 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 11.2%
+   botido   előny>=1%:  139 tipp (20.7/100 meccs) CLV +2.57% (±0.63), medián +3.29%, pozitív 67%, 30 perc múlva is megvolt 76%
+   botido   előny>=2%:  111 tipp (16.5/100 meccs) CLV +3.38% (±0.71), medián +4.24%, pozitív 72%, 30 perc múlva is megvolt 77%
+   botido   előny>=3%:   89 tipp (13.2/100 meccs) CLV +3.99% (±0.73), medián +4.91%, pozitív 78%, 30 perc múlva is megvolt 76%
+   botido   előny>=5%:   51 tipp (7.6/100 meccs) CLV +5.40% (±0.94), medián +6.20%, pozitív 78%, 30 perc múlva is megvolt 76%
+   orankent előny>=1%:  232 tipp (34.5/100 meccs) CLV +3.36% (±0.56), medián +3.50%, pozitív 72%, 30 perc múlva is megvolt 86%
+   orankent előny>=2%:  195 tipp (29.0/100 meccs) CLV +3.42% (±0.64), medián +3.91%, pozitív 72%, 30 perc múlva is megvolt 87%
+   orankent előny>=3%:  160 tipp (23.8/100 meccs) CLV +4.25% (±0.73), medián +4.67%, pozitív 76%, 30 perc múlva is megvolt 88%
+   orankent előny>=5%:  102 tipp (15.2/100 meccs) CLV +4.96% (±0.99), medián +5.48%, pozitív 77%, 30 perc múlva is megvolt 89%
+
+== basketball: 238 meccs
+ sportaza: 211 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 9.9%
+   botido   előny>=1%:    4 tipp (1.9/100 meccs) CLV -6.22% (±16.59), medián +2.11%, pozitív 50%, 30 perc múlva is megvolt 25%
+   botido   előny>=2%:    4 tipp (1.9/100 meccs) CLV -6.22% (±16.59), medián +2.11%, pozitív 50%, 30 perc múlva is megvolt 25%
+   botido   előny>=3%:    2 tipp (0.9/100 meccs) CLV -10.65% (±39.95), medián +29.30%, pozitív 50%, 30 perc múlva is megvolt 0%
+   botido   előny>=5%: 1 tipp
+   orankent előny>=1%:   11 tipp (5.2/100 meccs) CLV -11.67% (±8.84), medián -5.68%, pozitív 45%, 30 perc múlva is megvolt 27%
+   orankent előny>=2%:   10 tipp (4.7/100 meccs) CLV -8.87% (±9.90), medián +2.11%, pozitív 50%, 30 perc múlva is megvolt 30%
+   orankent előny>=3%:    6 tipp (2.8/100 meccs) CLV -15.97% (±15.87), medián +3.75%, pozitív 50%, 30 perc múlva is megvolt 17%
+   orankent előny>=5%:    3 tipp (1.4/100 meccs) CLV -37.41% (±24.97), medián -50.61%, pozitív 33%, 30 perc múlva is megvolt 0%
+ bet365: 195 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 7.4%
+   botido   előny>=1%:   15 tipp (7.7/100 meccs) CLV +0.93% (±4.96), medián -3.46%, pozitív 47%, 30 perc múlva is megvolt 100%
+   botido   előny>=2%:   10 tipp (5.1/100 meccs) CLV +0.98% (±7.36), medián +5.12%, pozitív 50%, 30 perc múlva is megvolt 100%
+   botido   előny>=3%:    7 tipp (3.6/100 meccs) CLV +3.12% (±10.49), medián +17.06%, pozitív 57%, 30 perc múlva is megvolt 100%
+   botido   előny>=5%:    4 tipp (2.1/100 meccs) CLV +7.12% (±16.82), medián +26.05%, pozitív 75%, 30 perc múlva is megvolt 100%
+   orankent előny>=1%:   27 tipp (13.8/100 meccs) CLV -1.84% (±4.50), medián +0.05%, pozitív 52%, 30 perc múlva is megvolt 89%
+   orankent előny>=2%:   20 tipp (10.3/100 meccs) CLV -2.48% (±5.65), medián -0.61%, pozitív 45%, 30 perc múlva is megvolt 95%
+   orankent előny>=3%:   15 tipp (7.7/100 meccs) CLV -3.35% (±7.43), medián +0.70%, pozitív 53%, 30 perc múlva is megvolt 100%
+   orankent előny>=5%:   10 tipp (5.1/100 meccs) CLV +2.81% (±7.65), medián +5.12%, pozitív 70%, 30 perc múlva is megvolt 100%
+
+== icehockey: 242 meccs
+ sportaza: 187 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 10.0%
+   botido   előny>=1%: 1 tipp
+   botido   előny>=2%: 1 tipp
+   botido   előny>=3%: 1 tipp
+   botido   előny>=5%: 0 tipp
+   orankent előny>=1%:    6 tipp (3.2/100 meccs) CLV +6.44% (±1.73), medián +6.69%, pozitív 100%, 30 perc múlva is megvolt 33%
+   orankent előny>=2%:    4 tipp (2.1/100 meccs) CLV +7.68% (±2.16), medián +10.63%, pozitív 100%, 30 perc múlva is megvolt 25%
+   orankent előny>=3%:    3 tipp (1.6/100 meccs) CLV +6.69% (±2.73), medián +4.85%, pozitív 100%, 30 perc múlva is megvolt 33%
+   orankent előny>=5%: 1 tipp
+ bet365: 150 meccsen van közös piac a Pinnacle-lel, medián árrés 1X2/győztes: 7.7%
+   botido   előny>=1%:   10 tipp (6.7/100 meccs) CLV +0.57% (±3.63), medián +2.11%, pozitív 60%, 30 perc múlva is megvolt 80%
+   botido   előny>=2%:    7 tipp (4.7/100 meccs) CLV +2.54% (±4.69), medián +4.50%, pozitív 57%, 30 perc múlva is megvolt 71%
+   botido   előny>=3%:    3 tipp (2.0/100 meccs) CLV +0.94% (±4.62), medián +4.50%, pozitív 67%, 30 perc múlva is megvolt 33%
+   botido   előny>=5%:    2 tipp (1.3/100 meccs) CLV -0.85% (±7.39), medián +6.54%, pozitív 50%, 30 perc múlva is megvolt 0%
+   orankent előny>=1%:   24 tipp (16.0/100 meccs) CLV +0.61% (±1.62), medián +1.39%, pozitív 67%, 30 perc múlva is megvolt 75%
+   orankent előny>=2%:   19 tipp (12.7/100 meccs) CLV +0.49% (±2.05), medián +2.69%, pozitív 58%, 30 perc múlva is megvolt 68%
+   orankent előny>=3%:   12 tipp (8.0/100 meccs) CLV +1.10% (±2.02), medián +3.80%, pozitív 75%, 30 perc múlva is megvolt 50%
+   orankent előny>=5%:    8 tipp (5.3/100 meccs) CLV +0.01% (±3.01), medián +4.93%, pozitív 62%, 30 perc múlva is megvolt 62%
+
+Altenar, óránként, 3%+, bajnokságonként (tipp/meccs): [('Italy Primavera 2', 2, 4), ('Lebanon First Division', 1, 4), ('Italy Serie D, Group C', 1, 6), ('Canada WHL', 1, 15), ('Thailand Thai League Cup', 1, 4), ('Argentina LNB', 1, 4), ('Japan Emperor Cup', 1, 3), ('Japan B League One', 1, 7), ('Czechia U20 Extraliga Junioru', 1, 8), ('Switzerland National League', 1, 6), ('Switzerland SB League, Women', 1, 1), ('Portugal Campeonato Nacional Liga Feminina', 1, 3), ('Spain Liga Femenina Challenge, Women', 1, 7), ('Malta Premier League', 1, 4), ('Ecuador LigaPro Primera A', 1, 3), ('Spain Amateur Tercera Federacion, Group 7', 1, 3), ('Poland 1. Liga', 1, 8), ('Italy Serie D, Group F', 1, 1), ('Argentina Primera C', 1, 1), ('International Youth UEFA Youth League', 1, 3)]
