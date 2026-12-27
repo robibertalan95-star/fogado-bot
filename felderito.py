@@ -1,9 +1,9 @@
 """
-Felderítő, 8. kör: mennyi értékes tipp lett volna egy Altenar-oddsú irodánál (a Vegas.hu szolgáltatója
+Felderítő, 9. kör: mennyi értékes tipp lett volna egy Altenar-oddsú irodánál (a Vegas.hu szolgáltatója
 az Altenar; az ilyen irodák az OddsPapi-ban percre azonos oddsot adnak), és mennyi a bet365-nél.
 Régi, lezárt meccsek teljes oddsmozgásából méri: a bot futási idejében (7, 13, 19 óra UTC) és óránkénti
 figyeléssel is. A mérce mindenhol a Pinnacle azonos percben érvényes, illetve záró odds-a.
-Csak összesített számokat ír ki (felderites.txt). Legfeljebb 3 hívás a havi keretből, a többi ingyenes.
+Csak összesített számokat ír ki (felderites.txt). Legfeljebb 1 hívás a havi keretből, a többi ingyenes.
 """
 import gzip
 import json
@@ -21,10 +21,9 @@ from datetime import datetime, timedelta, timezone
 import bot
 
 KEY = os.environ.get("ODDSPAPI_KEY", "").strip()
-MINUTES = 75
+MINUTES = 200
 SOFT = ("sportaza", "bet365")
-WINDOWS = [("soccer", "2026-12-05", "2026-12-14", 800), ("icehockey", "2026-12-11", "2026-12-20", 250),
-           ("basketball", "2026-12-11", "2026-12-20", 250)]
+WINDOWS = [("soccer", "2026-12-05", "2026-12-14", 800, 3800)]   # az első 800 a 8. körben már megvolt
 OUT, LOCK, NEXT = [], threading.Lock(), [0.0]
 
 
@@ -143,7 +142,7 @@ def study(fx, kind):
 def report(rs):
     ok = [r for r in rs if "err" not in r]
     log(f"meccs: {len(ok)} jó, hibák: {Counter(str(r['err']) for r in rs if 'err' in r).most_common(5)}")
-    for scope in ["mind", "soccer", "basketball", "icehockey", "tennis"]:
+    for scope in ["mind"]:
         part = [r for r in ok if scope in ("mind", r["kind"])]
         if not part:
             continue
@@ -165,6 +164,13 @@ def report(rs):
                     log(f"   {mode:8} előny>={th:.0%}: {len(b):4} tipp ({len(b) / max(1, len(has)) * 100:.1f}/100 meccs) "
                         f"CLV {m * 100:+.2f}% (±{se * 100:.2f}), medián {sorted(clv)[len(clv) // 2] * 100:+.2f}%, pozitív {sum(c > 0 for c in clv) / len(clv):.0%}, "
                         f"30 perc múlva is megvolt {sum(x[6] for x in b) / len(b):.0%}")
+    # az Altenar-tippek egyenként (csak számok): (előny, CLV, 30 perc múlva is megvolt), a 8. körrel való összevonáshoz
+    for mode in ("botido", "orankent"):
+        b = [x for r in ok for x in r["bets"] if x[0] == 0.02 and x[1] == "sportaza" and x[2] == mode]
+        log(f"\nAltenar {mode} 2%+:", [(round(x[4] * 100, 1), round(x[5] * 100, 1), int(x[6])) for x in b])
+        for k in (0, 1):
+            c = [x[5] for x in b if x[6] == bool(k)]
+            log("  30 perc múlva", "is megvolt:" if k else "már nem:", len(c), "tipp, CLV", round(sum(c) / max(1, len(c)) * 100, 2))
     top = Counter()
     n = Counter(r["league"] for r in ok)
     for r in ok:
@@ -175,11 +181,11 @@ def report(rs):
 
 
 def main():
-    log("OddsPapi felderítés, 8. kör", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+    log("OddsPapi felderítés, 9. kör", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
     if not KEY:
         return log("HIBA: nincs ODDSPAPI_KEY titok beállítva a GitHubon.")
-    opi, jobs = bot.OpApi(KEY, {}, 3), []
-    for kind, a, b, n in WINDOWS:
+    opi, jobs = bot.OpApi(KEY, {}, 1), []
+    for kind, a, b, skip, n in WINDOWS:
         st, fx = opi.get("/fixtures", sportId=bot.OP_SPORT_ID[kind], statusId=2,
                          **{"from": a + "T00:00:00Z", "to": b + "T00:00:00Z"})
         if st != 200 or not isinstance(fx, list):
@@ -188,7 +194,7 @@ def main():
         withp = [f for f in fx if (f.get("externalProviders") or {}).get("pinnacleId")] or fx
         log("fixtures", kind, a, len(fx), "meccs, Pinnacle-azonosítóval:", len(withp))
         random.Random(1).shuffle(withp)
-        jobs.append([(f, kind) for f in withp[:n]])
+        jobs.append([(f, kind) for f in withp[skip:n]])
     # váltott sorrend, hogy idő előtti leállásnál is minden sportból legyen minta
     order = [x for i in range(max(map(len, jobs), default=0)) for j in jobs for x in j[i:i + 1]]
     end, rs = time.monotonic() + MINUTES * 60, []
